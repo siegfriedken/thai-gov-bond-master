@@ -171,23 +171,6 @@
   "lastSchedulerRun": null,
   "lastDeepCheck": "2026-12-15T19:45:56.222Z",
   "failureStreak": 1,
-  "outbox": {
-    "dc5bb3dc58e103f1e719fca7": {
-      "id": "dc5bb3dc58e103f1e719fca7",
-      "kind": "review needed",
-      "summary": "New official announcement without identifiable bond symbols in HTML",
-      "sources": [
-        "https://www.pdmo.go.th/th/press-conference/4009"
-      ]
-    },
-    "be05e9200f4b2eb727946700": {
-      "id": "be05e9200f4b2eb727946700",
-      "kind": "review needed",
-      "summary": "New official announcement without identifiable bond symbols in HTML",
-      "sources": [
-        "https://www.pdmo.go.th/th/press-conference/3988"
-      ]
-    }
-  },
+  "outbox": {},
   "revisionHistory": []
 }
