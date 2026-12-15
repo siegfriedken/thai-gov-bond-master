@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#142d28">
+  <meta name="description" content="คำนวณเงินรับสุทธิและผลตอบแทนของพันธบัตรรัฐบาลไทยจากรุ่นที่ถือและวันที่ขาย">
+  <title>คำนวณพันธบัตรรัฐบาลไทย · ออมพลัส</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap masthead"><span class="mark" aria-hidden="true">฿</span><span>เครื่องมือพันธบัตรรัฐบาลไทย</span></div>
+    <div class="wrap intro">
+      <h1>ขายพันธบัตรแล้ว<br>ได้เงินเท่าไร?</h1>
+      <p>เลือกรุ่นที่ถือ ใส่วันขาย แล้วดูเงินรับและกำไรหลังภาษี</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="workspace">
+      <section class="panel form-panel" aria-labelledby="form-heading">
+        <h2 id="form-heading">ข้อมูลการลงทุน</h2>
+        <div class="catalog-status">
+          <small id="catalog-status" role="status">กำลังโหลดข้อมูลรุ่น</small>
+          <button id="catalog-refresh" type="button">โหลดข้อมูลล่าสุด</button>
+        </div>
+        <small id="catalog-warning" class="note" role="status" hidden></small>
+        <p id="catalog-error" class="error" role="alert" hidden></p>
+        <noscript><p class="error">เปิด JavaScript ในเบราว์เซอร์เพื่อใช้เครื่องคำนวณ</p></noscript>
+        <form id="calculator" novalidate>
+          <div class="fields">
+            <div class="full series-picker">
+              <span class="label" id="series-label">รุ่นพันธบัตร</span>
+              <button class="select-button" id="series-button" type="button" aria-expanded="false"
+                aria-controls="series-menu" aria-labelledby="series-label series-value" disabled>
+                <span id="series-value">กำลังโหลดข้อมูลรุ่น</span><span aria-hidden="true">⌄</span>
+              </button>
+              <div class="series-menu" id="series-menu" hidden>
+                <label class="sr" for="series-search">ค้นหาชื่อรุ่นหรือรหัสพันธบัตร</label>
+                <input id="series-search" type="search" placeholder="พิมพ์ชื่อหรือรหัส เช่น RBP36DA" autocomplete="off">
+                <ul id="series-list" aria-label="รุ่นที่ค้นพบ"></ul>
+              </div>
+              <div class="bond-card" id="bond-card" hidden>
+                <p class="coupon" id="coupon-summary"></p>
+                <p id="bond-dates"></p>
+                <p id="bond-channel"></p>
+                <p id="series-status"></p>
+              </div>
+            </div>
+
+            <label class="full">เงินลงทุน (บาท)
+              <input id="investment" type="text" inputmode="decimal" value="100,000" autocomplete="off">
+            </label>
+            <label>วันที่ซื้อ
+              <input id="buy" type="date" aria-describedby="buy-help">
+              <small id="buy-help">วันที่เริ่มนับดอกเบี้ยตามรายการ</small>
+            </label>
+            <label>วันที่ต้องการขาย
+              <input id="sell" type="date" aria-describedby="sale-help">
+              <small id="sale-help">วันที่เงินขายเข้าบัญชี</small>
+            </label>
+            <label class="full" id="yield-wrap">ผลตอบแทนตลาดที่คาดตอนขาย (%)
+              <input id="yield" type="number" step="any" min="-20" max="100" inputmode="decimal">
+              <small>ใช้ Yield จากธนาคารหรือโบรกเกอร์ หากมีราคาเสนอแล้ว</small>
+            </label>
+          </div>
+          <div class="choices">
+            <label><input id="secondary" type="checkbox"> ซื้อจากผู้ถือรายอื่น</label>
+            <label><input id="redeem" type="checkbox"> ถือจนครบกำหนด</label>
+          </div>
+          <div id="entry-fields" class="entry-fields" hidden>
+            <label>ข้อมูลที่รู้ตอนซื้อ
+              <select id="entry-mode">
+                <option value="yield">ผลตอบแทนตอนซื้อ (%)</option>
+                <option value="price">ราคาที่จ่ายรวมดอกเบี้ย</option>
+              </select>
+            </label>
+            <label><span id="entry-label">ผลตอบแทนตอนซื้อ (%)</span>
+              <input id="entry-quote" type="number" step="any" inputmode="decimal">
+              <small id="entry-help">ใช้ Yield ตอนซื้อจากผู้ให้บริการ</small>
+            </label>
+          </div>
+          <div id="buy-xi" class="xi-summary" hidden></div>
+          <fieldset id="buy-choice" hidden>
+            <legend>สิทธิรับดอกเบี้ยตอนซื้อ</legend>
+            <small id="buy-period"></small>
+            <label><input type="radio" name="buyRight" value="before"> ก่อน XI · เราได้ดอกเบี้ย</label>
+            <label><input type="radio" name="buyRight" value="after"> ตั้งแต่วัน XI เป็นต้นไป · ผู้ขายเดิมได้</label>
+            <label><input type="radio" name="buyRight" value="" checked> ไม่แน่ใจ · เปรียบเทียบทั้งสองกรณี</label>
+          </fieldset>
+          <div id="sell-xi" class="xi-summary" hidden></div>
+          <fieldset id="sell-choice" hidden>
+            <legend>สิทธิรับดอกเบี้ยตอนขาย</legend>
+            <small id="sell-period"></small>
+            <label><input type="radio" name="sellRight" value="before"> ก่อน XI · ผู้ซื้อได้ดอกเบี้ย</label>
+            <label><input type="radio" name="sellRight" value="after"> ตั้งแต่วัน XI เป็นต้นไป · เราได้</label>
+            <label><input type="radio" name="sellRight" value="" checked> ไม่แน่ใจ · เปรียบเทียบทั้งสองกรณี</label>
+          </fieldset>
+          <label class="principal-option" id="principal-option" hidden>
+            <input type="checkbox" id="principal-checked"> ผู้ให้บริการยืนยันว่ายังซื้อขายได้ในวันที่เลือก
+          </label>
+          <p class="error" id="form-error" role="alert" hidden></p>
+          <button type="submit" id="calculate" class="primary" disabled>ดูเงินที่จะได้รับ</button>
+        </form>
+      </section>
+
+      <div id="output" aria-live="polite">
+        <section class="panel summary" id="empty-result">
+          <h2>เงินที่จะได้รับ</h2>
+          <p>ผลคำนวณจะแสดงที่นี่หลังเลือกวันขายและกดดูเงินที่จะได้รับ</p>
+        </section>
+        <div id="results" hidden>
+          <section class="panel summary">
+            <h2 id="result-heading" tabindex="-1">เงินรับรวมสุทธิ</h2>
+            <p id="total" class="total"></p>
+            <dl class="highlights">
+              <div><dt>กำไรสุทธิ</dt><dd id="profit"></dd></div>
+              <div><dt>ผลตอบแทนต่อปีหลังภาษี</dt><dd id="annual"></dd></div>
+            </dl>
+            <p id="result-caption" class="caption"></p>
+          </section>
+          <section class="panel breakdown">
+            <h2>เงินเข้าออก</h2>
+            <div id="scenarios" class="scenarios" hidden></div>
+            <dl>
+              <div><dt>เงินลงทุน</dt><dd id="invested"></dd></div>
+              <div><dt id="exit-label">เงินขายสุทธิ</dt><dd id="net-sale"></dd></div>
+              <div><dt>ดอกเบี้ยรับถึงวันขาย</dt><dd id="coupon-before"></dd></div>
+              <div><dt>ดอกเบี้ยรับหลังขาย</dt><dd id="coupon-after"></dd></div>
+              <div><dt>ผลตอบแทนช่วงถือ</dt><dd id="holding"></dd></div>
+            </dl>
+            <p id="warnings" class="note" hidden></p>
+            <button id="copy" class="secondary" type="button">คัดลอกผลส่ง LINE</button>
+            <p id="copy-status" class="caption" role="status"></p>
+            <textarea id="copy-text" rows="5" readonly hidden aria-label="ข้อความสรุปผลการคำนวณ"></textarea>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <details class="panel advanced" id="advanced">
+      <summary>ดูรายละเอียดและตั้งค่าเพิ่มเติม</summary>
+      <div class="advanced-content">
+        <h2>ภาษีและค่าธรรมเนียม</h2>
+        <p>ดอกเบี้ยบุคคลธรรมดาถูกหัก ณ ที่จ่าย 15% ตามข้อมูล ธปท. ภาษีกำไรจากการขายในเครื่องมือนี้เป็นแบบจำลองตามฐานที่เลือก ให้ยึดใบสรุปของผู้ให้บริการ</p>
+        <div class="fields">
+          <label>ค่าธรรมเนียมที่หักวันขาย (บาท)<input id="fees" type="number" min="0" step="any" value="0"></label>
+          <label>ภาษีหักจากดอกเบี้ย (%)<input id="coupon-tax" type="number" min="0" max="100" step="any" value="15"></label>
+          <label>ภาษีหักจากกำไร (%)<input id="gain-tax" type="number" min="0" max="100" step="any" value="15"></label>
+          <label>ฐานภาษีกำไร<select id="tax-method"><option value="dirty">ส่วนต่างราคารวมดอกเบี้ย</option><option value="split">แยกราคาสะอาดกับดอกเบี้ยสะสม</option></select></label>
+          <label id="accrued-wrap" hidden>ภาษีดอกเบี้ยสะสมส่วนบวก (%)<input id="accrued-tax" type="number" value="0" min="0" max="100" step="any"></label>
+          <label>วันจ่ายเงินจริงตอนซื้อ (ถ้าต่างจากวันเริ่มถือ)<input id="buy-cash" type="date"></label>
+        </div>
+        <div id="advanced-result" hidden>
+          <h2>ราคาและความไวต่อผลตอบแทนตลาด</h2>
+          <dl id="price-items"></dl>
+          <label>ผลตอบแทนสุทธิต่อปีที่ต้องการ (%)
+            <input id="target" type="number" value="3" step="any" inputmode="decimal">
+          </label>
+          <p id="target-result"></p>
+          <h2>ตารางเงินเข้าออกตามวัน</h2>
+          <div class="table-scroll"><table><thead><tr><th scope="col">วันที่</th><th scope="col">รายการ</th><th scope="col">สุทธิ (บาท)</th></tr></thead><tbody id="flow-items"></tbody></table></div>
+        </div>
+        <h2>ข้อมูลที่ใช้คำนวณ</h2>
+        <p id="evidence"></p>
+        <p id="advanced-xi"></p>
+        <ul id="sources"></ul>
+        <p>ราคาและผลตอบแทนเป็นการจำลอง ผลซื้อขายจริงขึ้นกับราคาเสนอ หน่วยซื้อขาย เวลาโอนสิทธิ และวิธีหักภาษีของผู้ให้บริการ</p>
+      </div>
+    </details>
+  </main>
+  <footer class="wrap">Thai Government Bond Calculator <span>V4.1.1</span></footer>
+</body>
+</html>

@@ -1,0 +1,465 @@
+import { addMonths, calculateScenarios, cutoffState, day, following, iso, schedule } from './engine.mjs';
+import { validateCatalog } from './catalog.mjs';
+
+const el = id => document.getElementById(id);
+const formatter = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const calendarText = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const dateText = value => calendarText.format(new Date((typeof value === 'number' ? value : day(value)) * 86400000));
+const money = value => formatter.format(value) + ' บ.';
+const percent = value => value === null ? '—' : formatter.format(value) + '%';
+const number = id => {
+  const input = el(id).value.trim().replace(/,/g, '').replace(/[๐-๙]/g, digit => '๐๑๒๓๔๕๖๗๘๙'.indexOf(digit));
+  return /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(input) ? Number(input) : NaN;
+};
+const WITHHOLDING = 'https://www.rd.go.th/43377.html';
+const REGISTRAR = 'https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html';
+const THAIBMA = 'https://www.thaibma.or.th/Doc/convention/StandardFormular/2-1convention_formula.pdf';
+const DATA_URL = 'https://thai-gov-bond-master-siegfriedken-4066.vercel.app/bonds.json';
+const UPDATE_ROOT = 'https://raw.githubusercontent.com/siegfriedken/thai-gov-bond-master/main/public';
+const CATALOG_KEY = 'thai-gov-bond-master:last-good:v1';
+const checkText = new Intl.DateTimeFormat('th-TH', {
+  day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok'
+});
+const channels = {
+  wallet: 'วอลเล็ต สบม. ในแอปเป๋าตัง',
+  broker: 'ธนาคารหรือโบรกเกอร์ที่จำหน่ายรุ่นนี้',
+  bank: 'ธนาคารตัวแทนจำหน่าย'
+};
+
+let catalog, bond, allResults = [], resultIndex = 0, calculated = false, beforeRedeem = '';
+const setText = (id, value) => { el(id).textContent = value; };
+const show = (id, visible) => { el(id).hidden = !visible; };
+const checkedRadio = (name) => document.querySelector('input[name="' + name + '"]:checked')?.value || '';
+const link = (url, label) => {
+  const item = document.createElement('li');
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.textContent = label;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  item.append(anchor);
+  return item;
+};
+
+function couponRuns(series) {
+  const rates = [];
+  for (const row of series.coupons) {
+    if (rates.at(-1)?.rate === row.rate) rates.at(-1).end = row.end;
+    else rates.push({ rate: row.rate, start: row.start, end: row.end });
+  }
+  return rates;
+}
+
+function assignBond(series, keepInputs = false) {
+  bond = series;
+  setText('series-value', series.symbol + ' · ' + series.name);
+  show('bond-card', true);
+  setText('series-status', series.status === 'verified' ?
+    'ยืนยันข้อมูลรุ่นแล้ว · ตรวจ ' + dateText(series.lastVerified) : 'ข้อมูลรุ่นยังไม่ครบ');
+  if (series.status !== 'verified') {
+    setText('coupon-summary', 'รอตรวจข้อมูลจากเอกสารทางการ');
+    setText('bond-dates', series.reason);
+    setText('bond-channel', '');
+    setText('evidence', 'ข้อมูลรุ่นยังไม่ครบ · ตรวจล่าสุด ' + dateText(series.lastVerified));
+    el('sources').replaceChildren(...series.sources.map((url, i) => link(url, 'เอกสารอ้างอิง ' + (i + 1))));
+    el('calculate').disabled = true;
+    for (const id of ['buy-choice', 'sell-choice', 'buy-xi', 'sell-xi']) show(id, false);
+    clearOutput();
+    return;
+  }
+  const runs = couponRuns(series);
+  setText('coupon-summary', runs.length === 1 ? 'ดอกเบี้ย ' + percent(runs[0].rate) + ' ต่อปี' :
+    'ดอกเบี้ยตามช่วง ' + runs.map(row => percent(row.rate)).join(' → ') + ' ต่อปี');
+  setText('bond-dates', 'เริ่มขายได้ ' + dateText(series.firstSale) + ' · ครบกำหนด ' + dateText(series.maturity));
+  setText('bond-channel', channels[series.channel]);
+  const verifiedCount = series.coupons.filter(row => row.cutoff != null).length;
+  setText('evidence', 'ตรวจสอบข้อกำหนดรุ่น ' + dateText(series.lastVerified) + ' · ISIN ' +
+    (series.isin ?? 'รอยืนยัน') + ' · วันที่ตัดสิทธิยืนยันแล้ว ' + verifiedCount + ' จาก ' +
+    series.coupons.length + ' งวด · ' + series.basis + ' · จ่าย ' + series.frequency + ' งวดต่อปี · ' +
+    (series.roll === 'FOLLOWING' ? 'เลื่อนวันจ่ายเป็นวันทำการถัดไป' : 'จ่ายตามวันกำหนด') +
+    (runs.length > 1 ? ' · ' + runs.map(row => dateText(row.start) + ' ถึง ' + dateText(day(row.end) - 1) +
+      ' ' + percent(row.rate)).join(' / ') : ''));
+  el('sources').replaceChildren(...series.sources.map((url, i) => link(url, 'เอกสารของ ' + series.symbol + ' (' + (i + 1) + ')')),
+    ...(series.cutoffSources ?? []).map(url => link(url, 'เอกสารยืนยันวันตัดสิทธิ')),
+    link(REGISTRAR, 'ธปท. · วันจ่ายเงินและการตัดสิทธิ'),
+    ...catalog.calendar.sources.slice(0, 3).map((url, i) => link(url, 'ปฏิทินสถาบันการเงิน (' + (i + 1) + ')')),
+    link(THAIBMA, 'ThaiBMA · แบบจำลองจาก Yield'), link(WITHHOLDING, 'กรมสรรพากร · ภาษีพันธบัตร'));
+  if (!keepInputs) {
+    const sampleBuy = el('secondary').checked ? following(day(series.firstSale), catalog.holidays) : day(series.issue);
+    const sampleSale = el('redeem').checked ? day(series.maturity) :
+      following(Math.max(day(series.firstSale), el('secondary').checked ? addMonths(sampleBuy, 6) : sampleBuy + 1), catalog.holidays);
+    el('buy').value = iso(sampleBuy);
+    el('sell').value = iso(Math.min(day(series.maturity), sampleSale));
+    beforeRedeem = '';
+    el('yield').value = runs[0].rate.toFixed(2);
+    el('buy-cash').value = '';
+  }
+  el('calculate').disabled = false;
+  updateForm();
+}
+
+function listSeries(query = '') {
+  const search = query.trim().toLocaleLowerCase('th');
+  const rows = catalog.series.filter(row => [row.symbol, row.name, row.isin, channels[row.channel]]
+    .some(value => typeof value === 'string' && value.toLocaleLowerCase('th').includes(search)));
+  const items = rows.map(row => {
+    const li = document.createElement('li'), button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = row.symbol + ' · ' + row.name + ' · ' +
+      (row.status === 'verified' ? channels[row.channel] : 'รอตรวจข้อมูล');
+    button.addEventListener('click', () => {
+      closeSeries();
+      invalidateRights();
+      assignBond(row);
+      el('series-button').focus();
+    });
+    li.append(button);
+    return li;
+  });
+  if (items.length === 0) {
+    const empty = document.createElement('li');
+    empty.textContent = 'ไม่พบรุ่นที่ค้นหา';
+    items.push(empty);
+  }
+  el('series-list').replaceChildren(...items);
+}
+
+function closeSeries() {
+  show('series-menu', false);
+  el('series-button').setAttribute('aria-expanded', 'false');
+}
+
+function val() {
+  return {
+    investment: number('investment'), buy: el('buy').value, sell: el('sell').value,
+    cashBuy: el('buy-cash').value, yield: number('yield'), fees: number('fees'),
+    mode: el('secondary').checked ? 'secondary' : 'primary', redeem: el('redeem').checked,
+    entryMode: el('entry-mode').value, entryQuote: number('entry-quote'),
+    buyRight: checkedRadio('buyRight'), sellRight: checkedRadio('sellRight'),
+    principalConfirmed: el('principal-checked').checked,
+    tax: { coupon: number('coupon-tax'), gain: number('gain-tax'),
+      accrued: number('accrued-tax'), method: el('tax-method').value }
+  };
+}
+
+function invalidateRights() {
+  document.querySelectorAll('input[name=buyRight], input[name=sellRight]').forEach(input => { input.checked = input.value === ''; });
+  el('principal-checked').checked = false;
+}
+
+const timingText = { before: 'ก่อน XI', on: 'ตรงวัน XI', after: 'หลัง XI' };
+
+function showCutoff(side, situation) {
+  const known = situation && situation.timing !== 'unknown';
+  show(side + '-xi', known);
+  show(side + '-choice', situation && !known);
+  if (!situation) return '';
+  const payment = 'ดอกเบี้ยงวด ' + dateText(situation.coupon.pay);
+  const action = side === 'buy' ? 'ซื้อ' : 'ขาย';
+  if (!known) {
+    setText(side + '-period', payment + ' · ยังไม่มีวันตัดสิทธิ (XI) ที่ยืนยัน');
+    return action + ' · งวดนี้ยังไม่มีวัน XI ที่ยืนยัน';
+  }
+  const recipient = situation.entitlement
+    ? (side === 'buy' ? 'เราได้ดอกเบี้ยงวดนี้' : 'ผู้ซื้อได้ดอกเบี้ยงวดนี้')
+    : (side === 'buy' ? 'ผู้ขายเดิมได้ดอกเบี้ยงวดนี้' : 'เราได้ดอกเบี้ยงวดนี้');
+  setText(side + '-xi', action + timingText[situation.timing] + ' · วันตัดสิทธิ ' +
+    dateText(situation.coupon.cutoff) + ' · ' + recipient + ' (' + payment + ')');
+  return action + ' ' + (situation.entitlement ? 'Cum' : 'Ex') + ' · XI ' + dateText(situation.coupon.cutoff);
+}
+
+function principalConfirmation(input) {
+  if (bond?.status !== 'verified' || bond.principalCutoff !== null) return false;
+  const maturity = day(bond.maturity);
+  return [[input.buy, input.mode === 'secondary'], [input.sell, !input.redeem]].some(([value, active]) =>
+    active && day(value) < maturity && day(value) >= maturity - 30);
+}
+
+function updateForm() {
+  if (bond?.status !== 'verified') return;
+  const input = val();
+  const redemption = input.redeem || input.sell === bond.maturity;
+  show('yield-wrap', !redemption);
+  el('sell').disabled = input.redeem;
+  show('entry-fields', input.mode === 'secondary');
+  setText('buy-help', input.mode === 'secondary' ? 'วันที่จ่ายเงินและเริ่มเป็นเจ้าของ' : 'วันที่เริ่มนับดอกเบี้ยตามรายการ');
+  const quoteIsPrice = input.entryMode === 'price';
+  setText('entry-label', quoteIsPrice ? 'ราคาที่จ่ายต่อเงินต้น 100 บาท' : 'ผลตอบแทนตอนซื้อ (%)');
+  setText('entry-help', quoteIsPrice ? 'ใส่ราคาที่รวมดอกเบี้ยแล้ว เช่น 101.25' : 'ใช้ Yield ตอนซื้อจากผู้ให้บริการ');
+  show('accrued-wrap', input.tax.method === 'split');
+  show('principal-option', principalConfirmation(input));
+  const coupons = schedule(bond, catalog.holidays);
+  const buyStatus = showCutoff('buy', input.mode === 'secondary' && cutoffState(coupons, day(input.buy)));
+  const sellStatus = showCutoff('sell', !redemption && cutoffState(coupons, day(input.sell)));
+  setText('advanced-xi', [buyStatus, sellStatus].filter(Boolean).join(' / '));
+  if (calculated) draw(false);
+}
+
+function clearOutput() {
+  show('results', false);
+  show('advanced-result', false);
+  show('empty-result', true);
+  allResults = [];
+}
+
+function tableRow(values) {
+  const row = document.createElement('tr');
+  for (const value of values) {
+    const cell = document.createElement('td');
+    cell.textContent = value;
+    row.append(cell);
+  }
+  return row;
+}
+
+function item(label, value) {
+  const row = document.createElement('div');
+  const term = document.createElement('dt');
+  const detail = document.createElement('dd');
+  term.textContent = label; detail.textContent = value; row.append(term, detail);
+  return row;
+}
+
+function updateTarget() {
+  if (!allResults.length) return;
+  const selected = allResults[resultIndex].result;
+  const target = number('target');
+  const result = selected.targetYield(target / 100);
+  setText('target-result', selected.redemption ? 'กรณีถือครบกำหนด เงินต้นคืนตามมูลค่าที่ตราไว้' :
+    result === null ? 'ไม่มี Yield ขายที่สอดคล้องในช่วง −20% ถึง 100%' :
+    'ต้องขายที่ Yield ' + percent(result) + ' หรือต่ำกว่า เพื่อได้ผลตอบแทนสุทธิ ' + percent(target) + ' ต่อปี');
+}
+
+function display(index) {
+  resultIndex = index;
+  const { result, label } = allResults[index];
+  setText('total', money(result.netReceived));
+  setText('profit', money(result.profit));
+  setText('annual', percent(result.annualReturn === null ? null : result.annualReturn * 100));
+  const lastFlow = result.flows.at(-1);
+  setText('result-caption', (label ? label + ' · ' : '') + 'วันรับเงินสุดท้าย ' + dateText(lastFlow.date));
+  setText('invested', money(result.investment));
+  setText('exit-label', result.redemption ? 'เงินต้นไถ่ถอนสุทธิ' : 'เงินขายสุทธิ');
+  setText('net-sale', money(result.net));
+  setText('coupon-before', money(result.couponBefore));
+  setText('coupon-after', money(result.couponAfter));
+  setText('holding', percent(result.holdingReturn * 100));
+  if (result.redemption) {
+    el('coupon-before').previousElementSibling.textContent = 'ดอกเบี้ยรับถึงวันครบกำหนด';
+    el('coupon-after').previousElementSibling.textContent = 'ดอกเบี้ยรับหลังครบกำหนด';
+  } else {
+    el('coupon-before').previousElementSibling.textContent = 'ดอกเบี้ยรับถึงวันขาย';
+    el('coupon-after').previousElementSibling.textContent = 'ดอกเบี้ยรับหลังขาย';
+  }
+  const notes = [];
+  if (allResults.length > 1) notes.push('เลือกดูแต่ละกรณีตามผู้มีสิทธิรับดอกเบี้ยที่ผู้ให้บริการยืนยัน');
+  if (lastFlow.date > day(catalog.calendar.through)) {
+    notes.push('วันหยุดธนาคารตรวจแล้วถึง ' + dateText(catalog.calendar.through) +
+      ' หลังจากนั้นเลื่อนเฉพาะเสาร์–อาทิตย์ตามข้อมูลที่มี');
+  }
+  if (day(el('sell').value) > day(catalog.calendar.through) && !result.redemption) {
+    notes.push('ตรวจวันโอนจริงกับผู้ให้บริการก่อนขาย');
+  }
+  setText('warnings', notes.join('\n'));
+  show('warnings', notes.length > 0);
+  for (const [i, button] of Array.from(el('scenarios').children).entries()) {
+    button.setAttribute('aria-pressed', String(i === resultIndex));
+  }
+  const priceItems = [
+    ['เงินต้นที่ใช้คำนวณ', money(result.face)],
+    ['ราคาซื้อรวมดอกเบี้ย ต่อ 100', formatter.format(result.entry.dirty)],
+    ['ราคาขายไม่รวมดอกเบี้ย ต่อ 100', result.redemption ? '—' : formatter.format(result.exit.clean)],
+    ['ราคาขายรวมดอกเบี้ย ต่อ 100', result.redemption ? '—' : formatter.format(result.exit.dirty)],
+    ['ดอกเบี้ยค้างรับตอนขาย', money(result.exit.accrued * result.face / 100)],
+    ['กำไร/ขาดทุนจากราคารวมดอกเบี้ย ก่อนภาษี', money(result.gain)],
+    ['ภาษีจากการขายหรือไถ่ถอนโดยประมาณ', money(result.gainTax + result.accruedTax)],
+    ['ค่าธรรมเนียมวันขาย', money(result.fees)],
+    ['DV01 (บาท ต่อ 0.01%)', result.dv01 === null ? '—' : formatter.format(result.dv01)],
+    ['Modified Duration (ปี)', result.redemption ? '—' : formatter.format(result.exit.duration)],
+    ['Yield ขายที่ทำให้คุ้มทุน', percent(result.breakeven)]
+  ];
+  el('price-items').replaceChildren(...priceItems.map(([name, value]) => item(name, value)));
+  const types = { buy: 'ซื้อ', sell: 'ขาย', redeem: 'ไถ่ถอน', coupon: 'ดอกเบี้ย' };
+  el('flow-items').replaceChildren(...result.flows.map(row => tableRow([dateText(row.date), types[row.type], formatter.format(row.amount)])));
+  updateTarget();
+  setText('copy-status', '');
+  show('copy-text', false);
+}
+
+function draw(focus) {
+  if (bond?.status !== 'verified') return;
+  setText('form-error', '');
+  show('form-error', false);
+  try {
+    const input = val();
+    allResults = calculateScenarios(bond, catalog.holidays, input);
+    const buttons = allResults.length > 1 ? allResults.map(({ label }, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.onclick = () => display(index);
+      return button;
+    }) : [];
+    el('scenarios').replaceChildren(...buttons);
+    show('scenarios', buttons.length > 0);
+    display(0);
+    show('results', true);
+    show('advanced-result', true);
+    show('empty-result', false);
+    if (focus) el('result-heading').focus();
+  } catch (error) {
+    clearOutput();
+    setText('form-error', error.message);
+    show('form-error', true);
+  }
+}
+
+async function fetchJson(url, fresh) {
+  const control = new AbortController();
+  const timer = setTimeout(() => control.abort(), 5000);
+  try {
+    const response = await fetch(url, { credentials: 'omit', cache: fresh ? 'no-store' : 'default', signal: control.signal });
+    if (!response.ok) throw new Error('โหลดฐานข้อมูลไม่สำเร็จ');
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const fetchCatalog = async (url, fresh) => {
+  const raw = await fetchJson(url, fresh);
+  return { raw, data: validateCatalog(raw) };
+};
+
+function storedCatalog() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CATALOG_KEY));
+    return { raw, data: validateCatalog(raw) };
+  } catch { return null; }
+}
+
+async function refreshCatalog(fresh = false) {
+  const button = el('catalog-refresh');
+  button.disabled = true;
+  button.textContent = 'กำลังตรวจข้อมูล…';
+  const [worker, legacy, snapshot, health] = await Promise.allSettled([
+    fetchCatalog(UPDATE_ROOT + '/bonds.json', fresh),
+    fetchCatalog(DATA_URL, fresh),
+    fetchCatalog('/bonds.json', fresh),
+    fetchJson(UPDATE_ROOT + '/status.json', fresh)
+  ]);
+  const available = [worker, legacy, snapshot].map((entry, index) =>
+    entry.status === 'fulfilled' ? { ...entry.value, source: ['worker', 'live', 'snapshot'][index] } : null);
+  const stored = storedCatalog();
+  if (stored) available.push({ ...stored, source: 'saved' });
+  const current = available.filter(Boolean).sort((a, b) => b.data.revision - a.data.revision)[0];
+  button.disabled = false;
+  button.textContent = 'โหลดข้อมูลล่าสุด';
+  if (!current && !catalog) {
+    setText('catalog-error', 'เปิดข้อมูลรุ่นไม่สำเร็จ ลองกดโหลดข้อมูลล่าสุดอีกครั้ง');
+    show('catalog-error', true);
+    return;
+  }
+  show('catalog-error', false);
+  if (current && (!catalog || current.data.revision >= catalog.revision)) {
+    catalog = current.data;
+    try { localStorage.setItem(CATALOG_KEY, JSON.stringify(current.raw)); } catch { /* storage is optional */ }
+    catalog.series.sort((a, b) => String(b.issue || '').localeCompare(String(a.issue || '')));
+    el('series-button').disabled = false;
+    const same = catalog.series.find(row => row.symbol === bond?.symbol);
+    assignBond(same ?? catalog.series.find(row => row.symbol === 'RBP36DA' && row.status === 'verified') ??
+      catalog.series.find(row => row.status === 'verified') ?? catalog.series[0], !!same);
+    if (!el('series-menu').hidden) listSeries(el('series-search').value);
+  }
+  const healthData = health.status === 'fulfilled' && health.value?.schema === 1 ? health.value : null;
+  const stamp = Date.parse(healthData?.lastSuccessfulCheck);
+  const workerFresh = current?.source === 'worker' && healthData?.scheduled === true &&
+    healthData?.sourceStatus === 'complete' && healthData.publishedRevision === catalog.revision &&
+    Number.isFinite(stamp) && stamp < Date.now() + 60000 &&
+    Date.now() - stamp < 3 * healthData.intervalMinutes * 60000;
+  const last = Number.isFinite(stamp) ? checkText.format(stamp) + ' น.' : dateText(catalog.updated);
+  setText('catalog-status', catalog.series.filter(row => row.status === 'verified').length +
+    ' รุ่น · ตรวจล่าสุด ' + last);
+  const offline = !current || current.source === 'saved' || current.source === 'snapshot';
+  show('catalog-warning', offline || !workerFresh);
+  setText('catalog-warning', offline ? 'กำลังใช้ข้อมูลสำรองล่าสุดที่ตรวจแล้ว ข้อมูลอาจไม่เป็นปัจจุบัน' :
+    'ยังยืนยันการตรวจอัตโนมัติล่าสุดไม่ได้ กำลังใช้ข้อมูลรุ่นที่ตรวจแล้ว');
+  document.documentElement.dataset.catalogSource = current?.source ?? 'saved';
+}
+
+el('catalog-refresh').onclick = () => refreshCatalog(true);
+
+el('series-button').onclick = () => {
+  if (!el('series-menu').hidden) { closeSeries(); return; }
+  show('series-menu', true);
+  el('series-button').setAttribute('aria-expanded', 'true');
+  el('series-search').value = '';
+  listSeries();
+  el('series-search').focus();
+};
+el('series-search').oninput = event => listSeries(event.target.value);
+el('series-menu').addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  closeSeries();
+  el('series-button').focus();
+});
+document.addEventListener('click', event => {
+  if (!event.target.closest('.series-picker')) closeSeries();
+});
+el('calculator').addEventListener('submit', event => {
+  event.preventDefault(); calculated = true; draw(true);
+});
+for (const id of ['buy', 'sell', 'secondary', 'redeem']) el(id).addEventListener('change', () => {
+  invalidateRights();
+  if (bond?.status !== 'verified') return;
+  if (id === 'redeem') {
+    if (el('redeem').checked) {
+      beforeRedeem = el('sell').value;
+      el('sell').value = bond.maturity;
+    } else {
+      el('sell').value = beforeRedeem || iso(following(day(bond.firstSale), catalog.holidays));
+    }
+  }
+  if (id === 'secondary') {
+    if (el('secondary').checked && day(el('buy').value) < day(bond.firstSale)) {
+      const start = following(day(bond.firstSale), catalog.holidays);
+      el('buy').value = iso(start);
+      if (!el('redeem').checked && day(el('sell').value) <= start) {
+        el('sell').value = iso(following(start + 30, catalog.holidays));
+      }
+    } else if (!el('secondary').checked) {
+      el('buy').value = bond.issue;
+    }
+  }
+});
+for (const id of ['calculator', 'advanced']) el(id).addEventListener('change', updateForm);
+el('target').addEventListener('input', updateTarget);
+el('copy').onclick = async () => {
+  const result = allResults[resultIndex];
+  if (!result) return;
+  const { label, result: report } = result;
+  const text = [
+    bond.symbol + ' · ' + bond.name + (label ? ' · ' + label : ''),
+    'เงินลงทุน ' + money(report.investment),
+    (report.redemption ? 'เงินต้นไถ่ถอนสุทธิ ' : 'เงินขายสุทธิ ') + money(report.net),
+    'ดอกเบี้ยรับถึงวันขาย ' + money(report.couponBefore),
+    'ดอกเบี้ยรับหลังขาย ' + money(report.couponAfter),
+    'เงินรับรวมสุทธิ ' + money(report.netReceived),
+    'กำไรสุทธิ ' + money(report.profit),
+    'ผลตอบแทนต่อปีหลังภาษี ' + percent(report.annualReturn === null ? null : report.annualReturn * 100),
+    'ประมาณการจาก Thai Government Bond Calculator'
+  ].join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    setText('copy-status', 'คัดลอกแล้ว');
+  } catch {
+    const box = el('copy-text');
+    box.value = text;
+    show('copy-text', true);
+    box.focus();
+    box.select();
+    setText('copy-status', 'แตะค้างเพื่อคัดลอกข้อความ');
+  }
+};
+
+refreshCatalog();

@@ -1,0 +1,49 @@
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { discovery, sourceReader } from '../tools/discover.mjs';
+
+const html = body => new Response(body, { headers: { 'Content-Type': 'text/html' } });
+const raw = JSON.parse(readFileSync(new URL('../data/bonds.json', import.meta.url)));
+const sheet = '<a href="/content/dam/bot/calendar/2569-IntandRedeemSchedule_Th.xlsx">XI</a>';
+
+test('new official symbols are pending and ThaiBMA restricted routes are not requested', async () => {
+  const unknown = 'RBP39XA';
+  const fetcher = async url => {
+    assert.ok(!url.hostname.endsWith('thaibma.or.th'));
+    if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /private/');
+    if (url.pathname === '/th/press-conference') {
+      return html('<a href="/th/press-conference/9020">ออมพลัส</a><a href="/th/mobile-press-conference/9020">ออมพลัส</a>');
+    }
+    if (url.pathname.endsWith('/9020')) return html('<p>' + unknown + ' RBP36DA</p>');
+    if (url.pathname.endsWith('payment-services.html')) return html(sheet);
+    if (url.pathname.endsWith('.xlsx')) return new Response(new Uint8Array([80, 75, 3, 4]));
+    return html('<p>RBP36DA</p>');
+  };
+  const result = await discovery(raw, fetcher);
+  assert.equal(result.status, 'complete');
+  assert.equal(result.announcements.length, 1);
+  assert.equal(result.candidates.length, 1);
+  assert.equal(result.candidates[0].status, 'unverified');
+  assert.equal(result.calendarFiles.length, 1);
+  assert.match(result.calendarFiles[0].hash, /^[0-9a-f]{64}$/);
+});
+
+test('quiet or failed public feeds are partial and redirect respects source access limits', async () => {
+  const result = await discovery(raw, async url => {
+    if (url.hostname.endsWith('bot.or.th')) return new Response('unavailable', { status: 503 });
+    if (url.pathname === '/robots.txt') return new Response('User-agent: *');
+    return html('<html></html>');
+  });
+  assert.equal(result.status, 'partial');
+  assert.equal(result.candidates.length, 0);
+  assert.equal(result.errors.length, 4);
+  const made = [];
+  const blocked = sourceReader(async url => {
+    made.push(url.pathname);
+    if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /restricted\nAllow: /restricted/public$');
+    return new Response(null, { status:302, headers:{Location:'/restricted/private'} });
+  });
+  await assert.rejects(() => blocked('https://www.bot.or.th/open'), /robots.txt disallows/);
+  assert.deepEqual(made, ['/robots.txt','/open']);
+});

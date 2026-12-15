@@ -1,0 +1,89 @@
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { blankState, reconcile } from '../tools/update-master.mjs';
+import { fingerprint } from '../tools/discover.mjs';
+
+const master = JSON.parse(readFileSync(new URL('../data/bonds.json', import.meta.url)));
+const source = 'https://www.bot.or.th/content/dam/bot/calendar/2570-IntandRedeemSchedule_Th.xlsx';
+const pdmo = 'https://www.pdmo.go.th/th/press-conference/9898';
+const bot = 'https://www.bot.or.th/th/new-savings-bond.pdf';
+const sourceHash = fingerprint('workbook test fixture');
+const issuerHash = fingerprint('issuer test fixture'), registrarHash = fingerprint('registrar test fixture');
+const now = new Date('2027-01-04T08:00:00Z');
+const observe = options => ({ status:'complete', documents:[], candidates:[], announcements:[], sources:{}, errors:[], ...options });
+const settings = options => ({ now, productionOK:true, errors:[], scheduled:true, deep:true, ...options });
+const event = (kind, date) => ({ symbol:'SBST357A', isin:'TH062303F707', url:source, hash:sourceHash, row:90, event:kind, date });
+
+test('matching XI plus payment adds verified row, audit and one publication alert', () => {
+  const input = settings({events:[event('XI','2027-03-31'), event('PI','2027-04-30')]});
+  const result = reconcile(master, blankState(), observe({documents:[{url:source, kind:'xi', hash:sourceHash}]}), input);
+  assert.equal(result.next.revision, master.revision+1);
+  assert.equal(result.next.series.find(x=>x.symbol==='SBST357A').cutoffs['2027-04-30'], '2027-03-31');
+  assert.deepEqual(result.changes[0].states, ['DISCOVERED','PENDING','VERIFIED','PUBLISHED']);
+  assert.equal(result.health.lastSuccessfulCheck, now.toISOString());
+  assert.ok(result.health.scheduled);
+  assert.equal(result.state.revisionHistory[0].previousHash,fingerprint(JSON.stringify(master)));
+  const repeated = reconcile(result.next, result.state, observe(), input);
+  assert.deepEqual(repeated.changes, []);
+  assert.deepEqual(repeated.state.outbox, result.state.outbox);
+});
+
+test('XI conflict, missing counterpart and duplicate input do not replace verified data', () => {
+  const existing = event('XI','2026-12-30');
+  const changed = reconcile(master, blankState(), observe(),
+    settings({events:[existing, existing, event('PI','2027-01-30')]}));
+  assert.equal(changed.next.revision, master.revision);
+  assert.match(changed.state.pending['registrar:SBST357A'].reason, /conflicts/);
+  const missing = reconcile(master, blankState(), observe(), settings({events:[event('XI','2027-03-31')]}));
+  assert.equal(missing.next.revision, master.revision);
+  assert.match(missing.state.pending['registrar:SBST357A'].reason, /corresponding/);
+});
+
+test('new issue requires validated issuer and registrar evidence and protects ISIN uniqueness', () => {
+  const known = master.series.find(x => x.symbol === 'SBST357A');
+  const announcement = observe({candidates:[{symbol:'SBST358X', sources:[pdmo]}]});
+  const detected = reconcile(master, blankState(), announcement, settings());
+  assert.equal(detected.state.pending['series:SBST358X'].state,'PENDING');
+  assert.deepEqual(detected.next,master);
+  const record = {...known, symbol:'SBST358X', sources:[pdmo,bot], cutoffs:{}, cutoffSources:[]};
+  const approved = { approved:true, previousHash:null, record, evidence:[
+    {url:pdmo, hash:issuerHash, quote:'Issue terms'},
+    {url:bot, hash:registrarHash, quote:'ISIN, XI, dates'}
+  ]};
+  const bad = reconcile(master, detected.state, announcement, settings({reviewed:[approved], evidence:{[pdmo]:'bad',[bot]:registrarHash}}));
+  assert.equal(bad.next.revision,master.revision);
+  assert.match(bad.state.pending['reviewed:SBST358X'].reason, /SHA-256/);
+  const duplicate = reconcile(master, detected.state, announcement, settings({reviewed:[approved], evidence:{[pdmo]:issuerHash,[bot]:registrarHash}}));
+  assert.equal(duplicate.next.revision,master.revision);
+  const valid = {...approved, record:{...record,isin:'TH062303X708'}};
+  const unused = Array.from({length:10},(_,i)=>'TH062303X70'+i).find(isin => {
+    const nums=isin.replace(/[A-Z]/g, c=>c.charCodeAt(0)-55);
+    return Array.from(nums).reverse().reduce((sum,d,i)=> {
+      const x=Number(d)*(i%2?2:1);return sum+x-(x>9?9:0);
+    },0)%10===0;
+  });
+  valid.record.isin=unused;
+  const result = reconcile(master, detected.state, announcement, settings({reviewed:[valid],evidence:{[pdmo]:issuerHash,[bot]:registrarHash}}));
+  assert.equal(result.next.series.length,23);
+  assert.equal(result.next.revision,master.revision+1);
+  assert.ok(!result.state.pending['series:SBST358X']);
+});
+
+test('announcement revisions and prolonged failures are quiet on repetition', () => {
+  const baseline = reconcile(master, blankState(), observe({ documents:[{url:pdmo,kind:'terms',hash:'before'}]}), settings());
+  const after = observe({ status:'partial', errors:[{url:bot}], documents:[{url:pdmo,kind:'terms',hash:'after'}]});
+  let state = baseline.state;
+  for (let i = 0; i < 5; i++) state = reconcile(master,state,after,settings({productionOK:false})).state;
+  assert.equal(state.failureStreak,5);
+  assert.equal(state.lastSuccessfulCheck,now.toISOString());
+  assert.equal(Object.keys(state.outbox).length,2);
+});
+
+test('source outage and paused rollback hold data despite valid evidence', () => {
+  const events=[event('XI','2027-03-31'),event('PI','2027-04-30')];
+  for (const [state, report] of [[blankState(),observe({status:'partial'})],[{...blankState(),paused:true},observe()]]) {
+    const result = reconcile(master,state,report,settings({events}));
+    assert.deepEqual(result.next,master);
+  }
+});
