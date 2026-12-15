@@ -60,6 +60,13 @@ export function sourceReader(fetcher = fetch, readRobots = true) {
     if (!robots.has(url.origin)) robots.set(url.origin, (async () => {
       const response = await request(new URL('/robots.txt', url));
       if (response.status === 404 || response.status === 410) return '';
+      const location = response.headers.get('location');
+      if ([301, 302, 303, 307, 308].includes(response.status) && location) {
+        const redirect = new URL(location, url);
+        if (redirect.origin === url.origin && /^\/login\/?$/.test(redirect.pathname)) {
+          throw Object.assign(new Error('The source redirects robots.txt to sign-in'), { code: 'SIGN_IN_REQUIRED' });
+        }
+      }
       if (!response.ok || /text\/html/i.test(response.headers.get('content-type') ?? '')) {
         throw new Error('robots.txt could not be verified (HTTP ' + response.status + ')');
       }
@@ -120,8 +127,16 @@ export async function discovery(master, fetcher = fetch, config = {}) {
       sources[url] = { status: 'ok', hash: entry.hash, lastChecked: entry.lastChecked };
       return entry;
     } catch (error) {
-      errors.push({ url, error: error.message });
-      sources[url] = { status: 'unavailable', lastChecked: new Date().toISOString(), reason: error.message };
+      // A PDMO notice can be monitored from its public page. An attachment
+      // requiring sign-in is unavailable as automatic evidence for its terms.
+      const restrictedAttachment = kind === 'pdf' && inDomain(new URL(url).hostname, 'pdmo.go.th') &&
+        error.code === 'SIGN_IN_REQUIRED';
+      if (!restrictedAttachment) errors.push({ url, error: error.message });
+      sources[url] = {
+        status: restrictedAttachment ? 'restricted' : 'unavailable',
+        lastChecked: new Date().toISOString(),
+        reason: error.message
+      };
       return null;
     }
   }

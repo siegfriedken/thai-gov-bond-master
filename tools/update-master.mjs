@@ -299,7 +299,7 @@ async function readCalendars(files, dir, errors) {
 export async function runUpdate() {
   const previous = await readJson('public/bonds.json');
   const state = await readJson('worker/state.json', blankState());
-  const deep = !state.lastDeepCheck || Date.now() - Date.parse(state.lastDeepCheck) >= 59 * 60_000;
+  const deep = process.env.BOND_FORCE_DEEP === 'true' || !state.lastDeepCheck || Date.now() - Date.parse(state.lastDeepCheck) >= 59 * 60_000;
   const reader = sourceReader();
   const [report, productionOK, reviewed, reviewedCalendar] = await Promise.all([
     discovery(previous, fetch, { reader, deep }), checkProduction(), readJson('worker/reviewed.json', []),

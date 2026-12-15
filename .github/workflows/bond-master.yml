@@ -30,6 +30,8 @@ jobs:
       - name: Validate worker before reading sources
         run: node --test test/*.test.mjs
       - name: Check official sources
+        env:
+          BOND_FORCE_DEEP: ${{ github.event_name != 'schedule' }}
         run: node tools/update-master.mjs
       - name: Save catalog, backup, queue, and execution heartbeat
         id: publish

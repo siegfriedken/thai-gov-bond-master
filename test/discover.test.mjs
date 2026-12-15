@@ -47,3 +47,30 @@ test('quiet or failed public feeds are partial and redirect respects source acce
   await assert.rejects(() => blocked('https://www.bot.or.th/open'), /robots.txt disallows/);
   assert.deepEqual(made, ['/robots.txt','/open']);
 });
+
+test('PDMO sign-in redirect holds attachment evidence without blocking public feeds', async () => {
+  const attachment = 'https://apiwebcenter.pdmo.go.th/files/terms.pdf';
+  const visited = [];
+  const result = await discovery(raw, async url => {
+    visited.push(url.href);
+    if (url.hostname === 'apiwebcenter.pdmo.go.th') {
+      assert.equal(url.pathname, '/robots.txt');
+      return new Response(null, { status: 302, headers: { location: '/login' } });
+    }
+    if (url.pathname === '/robots.txt') return new Response('User-agent: *');
+    if (url.pathname === '/th/press-conference') {
+      return html('<a href="/th/press-conference/9020">ออมพลัส</a>');
+    }
+    if (url.pathname.endsWith('/9020')) {
+      return html('<p>RBP39XA</p><a href="' + attachment + '">หนังสือชี้ชวน</a>');
+    }
+    if (url.pathname.endsWith('payment-services.html')) return html(sheet);
+    if (url.pathname.endsWith('.xlsx')) return new Response(new Uint8Array([80, 75, 3, 4]));
+    return html('<p>RBP36DA</p>');
+  });
+  assert.equal(result.status, 'complete');
+  assert.equal(result.sources[attachment].status, 'restricted');
+  assert.equal(result.candidates[0].symbol, 'RBP39XA');
+  assert.ok(!result.documents.some(document => document.url === attachment));
+  assert.ok(!visited.includes(attachment));
+});
