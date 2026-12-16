@@ -2,7 +2,7 @@
 
 **คุณนัทต้องทำตอนนี้ — ยังไม่มีขั้นตอนที่ต้องกดหรืออนุญาตเพิ่ม**
 
-[เปิด V4.1.2 Preview](https://thai-gov-bond-calculator-2459vt0f4-siegfriedken-4066.vercel.app/) · [เปิดเว็บหลัก](https://thai-gov-bond-calculator-siegfriedken-4066.vercel.app/) · [ดูเฉพาะรอบที่เริ่มตามตาราง](https://github.com/siegfriedken/thai-gov-bond-master/actions/workflows/bond-master.yml?query=event%3Aschedule)
+[เปิด V4.1.3 Preview](https://thai-gov-bond-calculator-75lemns6v-siegfriedken-4066.vercel.app/) · [เปิดเว็บหลัก](https://thai-gov-bond-calculator-siegfriedken-4066.vercel.app/) · [ดูเฉพาะรอบที่เริ่มตามตาราง](https://github.com/siegfriedken/thai-gov-bond-master/actions/workflows/bond-master.yml?query=event%3Aschedule)
 
 ## สถานะตอนอัปเดตหน้า
 
@@ -11,8 +11,8 @@
 | งาน | สถานะ |
 |---|---|
 | เว็บหลัก | V4.1 เปิดใช้งานที่ URL เดิม |
-| รุ่นล่าสุด | V4.1.2 Preview เปิดได้โดยไม่ล็อกอิน แก้สิทธิรับดอกเบี้ยและเพิ่มแท็บเทียบราคาขาย |
-| คุณภาพข้อมูล | ผ่าน 57 เคส รองรับ 22 รุ่น รายการ 6 รายการรอตรวจหลักฐานและยังไม่เผยแพร่เป็นข้อมูลยืนยัน |
+| รุ่นล่าสุด | V4.1.3 Preview เปิดได้โดยไม่ล็อกอิน แก้สิทธิรับดอกเบี้ยและเพิ่มแท็บเทียบราคาโดยใช้ Yield รับซื้อ |
+| คุณภาพข้อมูล | ผ่าน 58 เคส รองรับ 22 รุ่น รายการ 6 รายการรอตรวจหลักฐานและยังไม่เผยแพร่เป็นข้อมูลยืนยัน |
 | Bond Master | ตั้ง GitHub Actions ทุก 5 นาที รอบตรวจล่าสุดผ่านเวลา 08:50:23 น. จากการอัปเดตโค้ด ยังไม่พบรอบที่ GitHub เริ่มตามตารางเอง |
 | V5 | รอปิด V4 ก่อนเริ่มระบบพอร์ตสมาชิกและแดชบอร์ด Admin |
 | ค่าใช้จ่ายเพิ่ม | 0 บาท |

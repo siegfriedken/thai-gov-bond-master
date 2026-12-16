@@ -272,6 +272,7 @@ export function calculate(bond, holidays, input) {
   return { ...valuation, face, investment, entry, flows, couponBefore, couponAfter,
     netReceived, profit: netReceived - investment, holdingReturn: netReceived / investment - 1,
     annualReturn: xirr(flows), dv01, redemption, sale, rights, fees,
+    netAtYield: yieldPercent => saleValue(yieldPercent).net,
     breakeven: redemption ? null : rootForDecreasing(y => saleValue(y).net, investment - couponBefore - couponAfter, -20, 100),
     targetYield: annualRate => {
       if (redemption || !Number.isFinite(annualRate) || annualRate <= -1) return null;

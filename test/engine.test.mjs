@@ -74,6 +74,18 @@ test('sale on coupon date counts coupon exactly once', () => {
   approx(result.exit.accrued, 0);
 });
 
+test('quoted sale yields reprice the same position and preserve each XI scenario', () => {
+  for (const sellRight of ['before', 'after']) {
+    const input = { ...defaults, sellRight, fees:35 };
+    const result = calculate(fixed, holidays, input);
+    const atLow = result.netAtYield(2.55);
+    const atHigh = result.netAtYield(2.65);
+    approx(atLow, calculate(fixed, holidays, { ...input, yield:2.55 }).net);
+    approx(atHigh, calculate(fixed, holidays, { ...input, yield:2.65 }).net);
+    assert.ok(atLow > atHigh);
+  }
+});
+
 test('known holiday and weekend roll cash but preserve regular coupon day count', () => {
   const rows = schedule(fixed, holidays);
   assert.equal(rows[0].pay, day('2027-03-22'));

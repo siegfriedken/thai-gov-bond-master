@@ -181,15 +181,23 @@
       <p id="ref-channel"></p>
       <p id="ref-board" hidden><a href="https://www.bangkokbank.com/th/personal/save-and-invest/investment/price-board" target="_blank" rel="noopener noreferrer">ดูตาราง «ธนาคารรับซื้อ» ของธนาคารกรุงเทพ</a><small>สำหรับสมุดพันธบัตรกับธนาคารกรุงเทพเท่านั้น ราคาอาจเปลี่ยนได้</small></p>
       <div id="ref-estimate" class="ref-estimate"></div>
-      <p id="ref-help">ขอยอดเงินขายสุทธิหลังหักภาษีและค่าธรรมเนียม สำหรับรุ่น เงินต้น และวันรับเงินเดียวกัน ดอกเบี้ยที่จ่ายแยกภายหลังให้เทียบต่างหาก</p>
-      <div class="fields" id="ref-quotes">
+      <label id="ref-mode-wrap">ข้อมูลที่ได้รับจากธนาคาร
+        <select id="ref-mode"><option value="yield">Yield รับซื้อ (% ต่อปี)</option><option value="net">ยอดสุทธิที่ธนาคารแจ้ง (บาท)</option></select>
+      </label>
+      <p id="ref-help"></p>
+      <div class="fields" id="ref-yields">
+        <label>Yield รับซื้อเจ้า 1 (%)<input id="ref-yield-one" type="text" inputmode="decimal" autocomplete="off" placeholder="เช่น 2.55" aria-describedby="ref-help"></label>
+        <label>Yield รับซื้อเจ้า 2 (%)<input id="ref-yield-two" type="text" inputmode="decimal" autocomplete="off" placeholder="เช่น 2.65" aria-describedby="ref-help"></label>
+      </div>
+      <dl id="ref-yield-estimates" aria-live="polite" hidden></dl>
+      <div class="fields" id="ref-quotes" hidden>
         <label>ยอดสุทธิที่เสนอ 1 (บาท)<input id="ref-quote-one" type="text" inputmode="decimal" autocomplete="off" placeholder="เช่น 101,250" aria-describedby="ref-help"></label>
         <label>ยอดสุทธิที่เสนอ 2 (บาท)<input id="ref-quote-two" type="text" inputmode="decimal" autocomplete="off" aria-describedby="ref-help"></label>
       </div>
       <p id="ref-comparison" role="status" hidden></p>
-      <p id="ref-changed" class="caption" role="status" hidden>ข้อมูลขายเปลี่ยนแล้ว กรอกยอดเสนอใหม่ให้ตรงกับรายการนี้</p>
+      <p id="ref-changed" class="caption" role="status" hidden>ข้อมูลขายเปลี่ยนแล้ว กรอกข้อเสนอใหม่ให้ตรงกับรายการนี้</p>
     </section>
   </main>
-  <footer class="wrap">Thai Government Bond Calculator <span>V4.1.2</span></footer>
+  <footer class="wrap">Thai Government Bond Calculator <span>V4.1.3</span></footer>
 </body>
 </html>

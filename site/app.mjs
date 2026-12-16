@@ -224,8 +224,41 @@ function item(label, value) {
 }
 
 const quoteFields = ['ref-quote-one', 'ref-quote-two'];
+const yieldFields = ['ref-yield-one', 'ref-yield-two'];
 
-function compareQuotes() {
+function formattedRange(values, format) {
+  const low = format(Math.min(...values)), high = format(Math.max(...values));
+  return low === high ? low : low + ' – ' + high;
+}
+
+function compareYields() {
+  const estimates = el('ref-yield-estimates');
+  estimates.replaceChildren();
+  show('ref-yield-estimates', false);
+  const rates = yieldFields.map(id => el(id).value.trim() === '' ? null : number(id));
+  const rows = allResults.map(({result}) => result);
+  if (rates.some(rate => rate !== null && (!Number.isFinite(rate) || rate < -20 || rate > 100))) {
+    return 'ใส่ Yield ระหว่าง −20% ถึง 100% เช่น 2.55';
+  }
+  if (!rows.length || rows[0].redemption || rates.every(rate => rate === null)) return '';
+  const face = rows[0].face;
+  if (!rows.every(result => Math.abs(result.face - face) < 0.005)) {
+    return 'เลือกสิทธิรับดอกเบี้ยตอนซื้อในแท็บคำนวณ เพื่อเทียบเงินต้นจำนวนเดียวกัน';
+  }
+  const payouts = rates.map(rate => rate === null ? null : rows.map(result => Math.round(result.netAtYield(rate) * 100)));
+  payouts.forEach((values, index) => {
+    if (values) estimates.append(item('เงินขายสุทธิประมาณการ · เจ้า ' + (index + 1), formattedRange(values, cents => money(cents / 100))));
+  });
+  show('ref-yield-estimates', true);
+  if (payouts.some(values => values === null)) return '';
+  const gaps = payouts[0].map((value, index) => value - payouts[1][index]);
+  if (gaps.every(gap => gap === 0)) return 'ทั้งสองข้อเสนอได้เงินสุทธิประมาณการเท่ากัน';
+  const better = Math.sign(gaps.find(gap => gap !== 0));
+  return 'เจ้า ' + (better > 0 ? '1' : '2') + ' ได้เงินสุทธิประมาณการมากกว่า ' +
+    formattedRange(gaps.map(Math.abs), cents => money(cents / 100));
+}
+
+function compareNetQuotes() {
   const cents = quoteFields.map(id => {
     if (el(id).value.trim() === '') return null;
     const amount = number(id) * 100;
@@ -244,6 +277,21 @@ function compareQuotes() {
     message = gap === 0 ? 'ยอดเสนอเท่ากับเงินขายสุทธิที่ประเมิน' :
       'ยอดเสนอ' + (gap > 0 ? 'สูง' : 'ต่ำ') + 'กว่าที่ประเมิน ' + money(Math.abs(gap) / 100);
   }
+  return message;
+}
+
+function compareQuotes() {
+  const byYield = el('ref-mode').value === 'yield';
+  const usable = !!allResults.length && !allResults[0].result.redemption;
+  setText('ref-help', byYield ?
+    'ใช้ Yield ฝั่งธนาคารรับซื้อ สำหรับรุ่น เงินต้น และวันรับเงินเดียวกัน Yield ต่ำกว่ามักได้ราคาขายสูงกว่า เงินสุทธิเป็นประมาณการตามการตั้งค่าภาษีและค่าธรรมเนียมของเครื่องคำนวณ' :
+    'ขอยอดเงินขายสุทธิหลังหักภาษีและค่าธรรมเนียม สำหรับรุ่น เงินต้น และวันรับเงินเดียวกัน ดอกเบี้ยที่จ่ายแยกภายหลังให้เทียบต่างหาก');
+  show('ref-mode-wrap', usable);
+  show('ref-help', usable);
+  show('ref-yields', usable && byYield);
+  show('ref-quotes', usable && !byYield);
+  if (!usable || !byYield) show('ref-yield-estimates', false);
+  const message = !usable ? '' : byYield ? compareYields() : compareNetQuotes();
   setText('ref-comparison', message);
   show('ref-comparison', !!message);
 }
@@ -262,29 +310,24 @@ function updateReference() {
   referenceNet = sameFace && netEstimates.every(amount => amount === netEstimates[0]) ? netEstimates[0] : null;
   const key = usable ? JSON.stringify([bond.symbol, saleDate, sameFace ? sale.face.toFixed(2) : null]) : '';
   if (key !== referenceKey) {
-    show('ref-changed', !!key && quoteFields.some(id => el(id).value));
-    quoteFields.forEach(id => { el(id).value = ''; });
+    const fields = [...quoteFields, ...yieldFields];
+    show('ref-changed', !!key && fields.some(id => el(id).value));
+    fields.forEach(id => { el(id).value = ''; });
     referenceKey = key;
   }
   setText('ref-context', known ? bond.symbol + ' · ' + (saleDate ? 'วันรับเงิน ' + dateText(saleDate) : 'ยังไม่ได้เลือกวันขาย') : 'เลือกรุ่นพันธบัตรในแท็บคำนวณเงินขาย');
   setText('ref-channel', !known ? '' : wallet ? 'เช็กราคารับซื้อของรุ่นนี้ในวอลเล็ต สบม. ในแอปเป๋าตัง' :
     'ขอราคาที่รับซื้อรุ่นนี้จากธนาคารหรือโบรกเกอร์ที่ดูแลพันธบัตรของคุณ');
   show('ref-board', known && !wallet);
-  show('ref-help', usable);
-  show('ref-quotes', usable);
   if (!usable || !sameFace) {
     estimate.textContent = sale?.redemption ? 'รายการนี้เป็นการถือจนครบกำหนด' : usable ?
       'เลือกสิทธิรับดอกเบี้ยตอนซื้อในแท็บคำนวณ หากต้องการเทียบกับประมาณการสำหรับเงินต้นจำนวนเดียวกัน' :
       'กรอกข้อมูลขายในแท็บคำนวณเพื่อดูราคาประเมินสำหรับรายการนี้';
   } else {
-    const range = (values, format) => {
-      const low = format(Math.min(...values)), high = format(Math.max(...values));
-      return low === high ? low : low + ' – ' + high;
-    };
     const facts = document.createElement('dl');
     facts.append(item('เงินต้นที่ใช้เทียบ', money(sale.face)),
-      item('ราคาประเมินรวมดอกเบี้ย ต่อเงินต้น 100 บาท', range(rows.map(result => result.exit.dirty), n => formatter.format(n))),
-      item('เงินขายสุทธิที่ประเมิน', range(rows.map(result => result.net), money)));
+      item('ราคาประเมินรวมดอกเบี้ย ต่อเงินต้น 100 บาท', formattedRange(rows.map(result => result.exit.dirty), n => formatter.format(n))),
+      item('เงินขายสุทธิที่ประเมิน', formattedRange(rows.map(result => result.net), money)));
     estimate.replaceChildren(facts);
   }
   compareQuotes();
@@ -478,7 +521,8 @@ for (const id of ['calc-tab', 'ref-tab']) {
     el(target).focus();
   };
 }
-for (const id of quoteFields) el(id).oninput = () => {
+el('ref-mode').onchange = compareQuotes;
+for (const id of [...quoteFields, ...yieldFields]) el(id).oninput = () => {
   show('ref-changed', false);
   compareQuotes();
 };
