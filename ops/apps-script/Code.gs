@@ -44,7 +44,7 @@ function runBondMasterClock(event) {
   try {
     const now = Date.now();
     const previous = Number(properties.getProperty(BOND_CLOCK.lastAttemptKey));
-    if (previous > 0 && now - previous < 4 * 60_000) return;
+    if (previous > 0 && now - previous < 4 * 60000) return;
     const token = properties.getProperty(BOND_CLOCK.tokenKey);
     if (!token) throw new Error('GitHub token is missing from Script Properties');
     const status = UrlFetchApp.fetch(BOND_CLOCK.statusUrl, {
@@ -54,7 +54,7 @@ function runBondMasterClock(event) {
     const health = JSON.parse(status.getContentText());
     if (health.schema !== 1) throw new Error('Bond Master health payload has an unexpected schema');
     const checked = Date.parse(health.lastSuccessfulScheduledCheck);
-    if (Number.isFinite(checked) && checked <= now + 60_000 && now - checked < 15 * 60_000 &&
+    if (Number.isFinite(checked) && checked <= now + 60000 && now - checked < 15 * 60000 &&
         health.sourceStatus === 'complete' && health.productionOK === true) {
       console.info('Skipped fallback because GitHub cron is healthy');
       return;
