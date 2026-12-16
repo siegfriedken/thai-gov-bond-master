@@ -1,8 +1,14 @@
 name: Verify Bond Master
+run-name: ${{ inputs.clock_ticket && format('Verify Bond Master · timer {0}', inputs.clock_ticket) || 'Verify Bond Master' }}
 on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+    inputs:
+      clock_ticket:
+        description: Correlation ID from a fallback timer execution. Leave blank for a manual run.
+        type: string
+        required: false
   push:
     branches: [main]
     paths:
@@ -35,7 +41,7 @@ jobs:
         run: node --test test/*.test.mjs
       - name: Check official sources
         env:
-          BOND_FORCE_DEEP: ${{ github.event_name != 'schedule' }}
+          BOND_FORCE_DEEP: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.clock_ticket == '') }}
         run: node tools/update-master.mjs
       - name: Save catalog, backup, queue, and execution heartbeat
         id: publish

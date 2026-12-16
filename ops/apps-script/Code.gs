@@ -1,0 +1,80 @@
+const BOND_CLOCK = Object.freeze({
+  tokenKey: 'BOND_MASTER_GITHUB_TOKEN',
+  triggerKey: 'BOND_MASTER_CLOCK_ID',
+  lastAttemptKey: 'BOND_MASTER_CLOCK_LAST_ATTEMPT',
+  handler: 'runBondMasterClock',
+  intervalMinutes: 5,
+  statusUrl: 'https://raw.githubusercontent.com/siegfriedken/thai-gov-bond-master/main/public/status.json',
+  dispatchUrl: 'https://api.github.com/repos/siegfriedken/thai-gov-bond-master/actions/workflows/bond-master.yml/dispatches'
+});
+
+function installBondMasterClock() {
+  const properties = PropertiesService.getScriptProperties();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    if (!properties.getProperty(BOND_CLOCK.tokenKey)) throw new Error('Set the GitHub token in Script Properties');
+    const existing = ScriptApp.getProjectTriggers().find(trigger => trigger.getHandlerFunction() === BOND_CLOCK.handler);
+    if (existing) {
+      properties.setProperty(BOND_CLOCK.triggerKey, existing.getUniqueId());
+      console.info('Bond Master clock already installed');
+      return;
+    }
+    const trigger = ScriptApp.newTrigger(BOND_CLOCK.handler).timeBased().everyMinutes(BOND_CLOCK.intervalMinutes).create();
+    try {
+      properties.setProperty(BOND_CLOCK.triggerKey, trigger.getUniqueId());
+    } catch (error) {
+      ScriptApp.deleteTrigger(trigger);
+      throw error;
+    }
+    console.info('Bond Master clock installed for every five minutes');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function runBondMasterClock(event) {
+  const properties = PropertiesService.getScriptProperties();
+  const triggerId = properties.getProperty(BOND_CLOCK.triggerKey);
+  if (!triggerId || String(event?.triggerUid) !== triggerId) {
+    throw new Error('This function must be run by the installed Bond Master clock');
+  }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return;
+  try {
+    const now = Date.now();
+    const previous = Number(properties.getProperty(BOND_CLOCK.lastAttemptKey));
+    if (previous > 0 && now - previous < 4 * 60_000) return;
+    const token = properties.getProperty(BOND_CLOCK.tokenKey);
+    if (!token) throw new Error('GitHub token is missing from Script Properties');
+    const status = UrlFetchApp.fetch(BOND_CLOCK.statusUrl, {
+      muteHttpExceptions: true, followRedirects: false, headers: { 'Cache-Control': 'no-cache' }
+    });
+    if (status.getResponseCode() !== 200) throw new Error('Bond Master health check returned HTTP ' + status.getResponseCode());
+    const health = JSON.parse(status.getContentText());
+    if (health.schema !== 1) throw new Error('Bond Master health payload has an unexpected schema');
+    const checked = Date.parse(health.lastSuccessfulScheduledCheck);
+    if (Number.isFinite(checked) && checked <= now + 60_000 && now - checked < 15 * 60_000 &&
+        health.sourceStatus === 'complete' && health.productionOK === true) {
+      console.info('Skipped fallback because GitHub cron is healthy');
+      return;
+    }
+    const ticket = Utilities.getUuid();
+    properties.setProperty(BOND_CLOCK.lastAttemptKey, String(now));
+    const reply = UrlFetchApp.fetch(BOND_CLOCK.dispatchUrl, {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true, followRedirects: false,
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10' },
+      payload: JSON.stringify({ ref: 'main', inputs: { clock_ticket: ticket } })
+    });
+    const code = reply.getResponseCode();
+    if (code !== 204 && code !== 200) throw new Error('GitHub dispatch returned HTTP ' + code);
+    let runId = null;
+    if (code === 200) {
+      try { runId = JSON.parse(reply.getContentText()).workflow_run_id; } catch { /* the ticket still correlates the run */ }
+    }
+    console.info('GitHub accepted the Bond Master timer request · ' + ticket +
+      (Number.isSafeInteger(runId) && runId > 0 ? ' · Run ' + runId : ''));
+  } finally {
+    lock.releaseLock();
+  }
+}
