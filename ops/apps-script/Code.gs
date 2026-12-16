@@ -67,7 +67,20 @@ function runBondMasterClock(event) {
       payload: JSON.stringify({ ref: 'main', inputs: { clock_ticket: ticket } })
     });
     const code = reply.getResponseCode();
-    if (code !== 204 && code !== 200) throw new Error('GitHub dispatch returned HTTP ' + code);
+    if (code !== 204 && code !== 200) {
+      const body = reply.getContentText();
+      let message = '';
+      try { message = String(JSON.parse(body).message || ''); } catch { /* non-JSON response */ }
+      let reason = 'unspecified';
+      if (/rate limit/i.test(message)) reason = 'API rate limit';
+      else if (/resource not accessible by personal access token|insufficient permission/i.test(message)) reason = 'token lacks access to this repository or Actions';
+      else if (/bad credentials|expired/i.test(message)) reason = 'invalid or expired token';
+      else if (/organization|SSO|policy/i.test(message)) reason = 'account or organization policy';
+      else if (/api version/i.test(message)) reason = 'API version rejected';
+      else if (/site unavailable|unable to access this site/i.test(body)) reason = 'HTTP gateway access restriction';
+      else if (!message) reason = 'non-JSON response';
+      throw new Error('GitHub dispatch returned HTTP ' + code + ' (' + reason + ')');
+    }
     let runId = null;
     if (code === 200) {
       try { runId = JSON.parse(reply.getContentText()).workflow_run_id; } catch { /* the ticket still correlates the run */ }
