@@ -18,6 +18,11 @@
     </div>
   </header>
   <main class="wrap">
+    <div class="tabs" role="tablist" aria-label="เครื่องมือพันธบัตร">
+      <button id="calc-tab" type="button" role="tab" aria-selected="true" aria-controls="calc-panel">คำนวณเงินขาย</button>
+      <button id="ref-tab" type="button" role="tab" aria-selected="false" aria-controls="ref-panel" tabindex="-1">เทียบราคาขาย</button>
+    </div>
+    <div id="calc-panel" role="tabpanel" aria-labelledby="calc-tab">
     <div class="workspace">
       <section class="panel form-panel" aria-labelledby="form-heading">
         <h2 id="form-heading">ข้อมูลการลงทุน</h2>
@@ -169,7 +174,22 @@
         <p>ราคาและผลตอบแทนเป็นการจำลอง ผลซื้อขายจริงขึ้นกับราคาเสนอ หน่วยซื้อขาย เวลาโอนสิทธิ และวิธีหักภาษีของผู้ให้บริการ</p>
       </div>
     </details>
+    </div>
+    <section class="panel ref-panel" id="ref-panel" role="tabpanel" aria-labelledby="ref-tab" hidden>
+      <h2>เทียบเงินรับจากการขาย</h2>
+      <p id="ref-context" class="caption"></p>
+      <p id="ref-channel"></p>
+      <p id="ref-board" hidden><a href="https://www.bangkokbank.com/th/personal/save-and-invest/investment/price-board" target="_blank" rel="noopener noreferrer">ดูตาราง «ธนาคารรับซื้อ» ของธนาคารกรุงเทพ</a><small>สำหรับสมุดพันธบัตรกับธนาคารกรุงเทพเท่านั้น ราคาอาจเปลี่ยนได้</small></p>
+      <div id="ref-estimate" class="ref-estimate"></div>
+      <p id="ref-help">ขอยอดเงินขายสุทธิหลังหักภาษีและค่าธรรมเนียม สำหรับรุ่น เงินต้น และวันรับเงินเดียวกัน ดอกเบี้ยที่จ่ายแยกภายหลังให้เทียบต่างหาก</p>
+      <div class="fields" id="ref-quotes">
+        <label>ยอดสุทธิที่เสนอ 1 (บาท)<input id="ref-quote-one" type="text" inputmode="decimal" autocomplete="off" placeholder="เช่น 101,250" aria-describedby="ref-help"></label>
+        <label>ยอดสุทธิที่เสนอ 2 (บาท)<input id="ref-quote-two" type="text" inputmode="decimal" autocomplete="off" aria-describedby="ref-help"></label>
+      </div>
+      <p id="ref-comparison" role="status" hidden></p>
+      <p id="ref-changed" class="caption" role="status" hidden>ข้อมูลขายเปลี่ยนแล้ว กรอกยอดเสนอใหม่ให้ตรงกับรายการนี้</p>
+    </section>
   </main>
-  <footer class="wrap">Thai Government Bond Calculator <span>V4.1.1</span></footer>
+  <footer class="wrap">Thai Government Bond Calculator <span>V4.1.2</span></footer>
 </body>
 </html>

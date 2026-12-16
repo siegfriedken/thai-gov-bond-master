@@ -1,5 +1,5 @@
 import { addMonths, calculateScenarios, cutoffState, day, following, iso, schedule } from './engine.mjs';
-import { validateCatalog } from './catalog.mjs';
+import { hasFreshScheduledCheck, validateCatalog } from './catalog.mjs';
 
 const el = id => document.getElementById(id);
 const formatter = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -27,6 +27,8 @@ const channels = {
 };
 
 let catalog, bond, allResults = [], resultIndex = 0, calculated = false, beforeRedeem = '';
+let referenceKey = '';
+let referenceNet = null;
 const setText = (id, value) => { el(id).textContent = value; };
 const show = (id, visible) => { el(id).hidden = !visible; };
 const checkedRadio = (name) => document.querySelector('input[name="' + name + '"]:checked')?.value || '';
@@ -192,7 +194,7 @@ function updateForm() {
   const buyStatus = showCutoff('buy', input.mode === 'secondary' && cutoffState(coupons, day(input.buy)));
   const sellStatus = showCutoff('sell', !redemption && cutoffState(coupons, day(input.sell)));
   setText('advanced-xi', [buyStatus, sellStatus].filter(Boolean).join(' / '));
-  if (calculated) draw(false);
+  if (calculated || !el('ref-panel').hidden) draw(false);
 }
 
 function clearOutput() {
@@ -200,6 +202,7 @@ function clearOutput() {
   show('advanced-result', false);
   show('empty-result', true);
   allResults = [];
+  updateReference();
 }
 
 function tableRow(values) {
@@ -218,6 +221,83 @@ function item(label, value) {
   const detail = document.createElement('dd');
   term.textContent = label; detail.textContent = value; row.append(term, detail);
   return row;
+}
+
+const quoteFields = ['ref-quote-one', 'ref-quote-two'];
+
+function compareQuotes() {
+  const cents = quoteFields.map(id => {
+    if (el(id).value.trim() === '') return null;
+    const amount = number(id) * 100;
+    return amount > 0 && Number.isSafeInteger(Math.round(amount)) && Math.abs(amount - Math.round(amount)) < 0.0001
+      ? Math.round(amount) : NaN;
+  });
+  let message = '';
+  if (cents.some(Number.isNaN)) {
+    message = 'ใส่ยอดเกิน 0 บาทและใช้ทศนิยมไม่เกิน 2 ตำแหน่ง';
+  } else if (cents.every(value => value !== null)) {
+    const gap = cents[0] - cents[1];
+    message = gap === 0 ? 'ทั้งสองข้อเสนอได้เงินสุทธิเท่ากัน' :
+      'ข้อเสนอ ' + (gap > 0 ? '1' : '2') + ' ได้เงินสุทธิมากกว่า ' + money(Math.abs(gap) / 100);
+  } else if (referenceNet !== null && cents.some(value => value !== null)) {
+    const gap = (cents[0] ?? cents[1]) - referenceNet;
+    message = gap === 0 ? 'ยอดเสนอเท่ากับเงินขายสุทธิที่ประเมิน' :
+      'ยอดเสนอ' + (gap > 0 ? 'สูง' : 'ต่ำ') + 'กว่าที่ประเมิน ' + money(Math.abs(gap) / 100);
+  }
+  setText('ref-comparison', message);
+  show('ref-comparison', !!message);
+}
+
+function updateReference() {
+  if (el('ref-panel').hidden) return;
+  const estimate = el('ref-estimate');
+  const saleDate = el('sell').value;
+  const wallet = bond?.channel === 'wallet';
+  const known = bond?.status === 'verified';
+  const rows = allResults.map(({ result }) => result);
+  const sale = rows[0];
+  const usable = !!sale && !sale.redemption;
+  const sameFace = usable && rows.every(result => Math.abs(result.face - sale.face) < 0.005);
+  const netEstimates = rows.map(result => Math.round(result.net * 100));
+  referenceNet = sameFace && netEstimates.every(amount => amount === netEstimates[0]) ? netEstimates[0] : null;
+  const key = usable ? JSON.stringify([bond.symbol, saleDate, sameFace ? sale.face.toFixed(2) : null]) : '';
+  if (key !== referenceKey) {
+    show('ref-changed', !!key && quoteFields.some(id => el(id).value));
+    quoteFields.forEach(id => { el(id).value = ''; });
+    referenceKey = key;
+  }
+  setText('ref-context', known ? bond.symbol + ' · ' + (saleDate ? 'วันรับเงิน ' + dateText(saleDate) : 'ยังไม่ได้เลือกวันขาย') : 'เลือกรุ่นพันธบัตรในแท็บคำนวณเงินขาย');
+  setText('ref-channel', !known ? '' : wallet ? 'เช็กราคารับซื้อของรุ่นนี้ในวอลเล็ต สบม. ในแอปเป๋าตัง' :
+    'ขอราคาที่รับซื้อรุ่นนี้จากธนาคารหรือโบรกเกอร์ที่ดูแลพันธบัตรของคุณ');
+  show('ref-board', known && !wallet);
+  show('ref-help', usable);
+  show('ref-quotes', usable);
+  if (!usable || !sameFace) {
+    estimate.textContent = sale?.redemption ? 'รายการนี้เป็นการถือจนครบกำหนด' : usable ?
+      'เลือกสิทธิรับดอกเบี้ยตอนซื้อในแท็บคำนวณ หากต้องการเทียบกับประมาณการสำหรับเงินต้นจำนวนเดียวกัน' :
+      'กรอกข้อมูลขายในแท็บคำนวณเพื่อดูราคาประเมินสำหรับรายการนี้';
+  } else {
+    const range = (values, format) => {
+      const low = format(Math.min(...values)), high = format(Math.max(...values));
+      return low === high ? low : low + ' – ' + high;
+    };
+    const facts = document.createElement('dl');
+    facts.append(item('เงินต้นที่ใช้เทียบ', money(sale.face)),
+      item('ราคาประเมินรวมดอกเบี้ย ต่อเงินต้น 100 บาท', range(rows.map(result => result.exit.dirty), n => formatter.format(n))),
+      item('เงินขายสุทธิที่ประเมิน', range(rows.map(result => result.net), money)));
+    estimate.replaceChildren(facts);
+  }
+  compareQuotes();
+}
+
+function selectTab(active) {
+  for (const [tab, panel] of [['calc-tab', 'calc-panel'], ['ref-tab', 'ref-panel']]) {
+    el(tab).setAttribute('aria-selected', String(active === tab));
+    el(tab).tabIndex = active === tab ? 0 : -1;
+    show(panel, active === tab);
+  }
+  if (active === 'ref-tab' && bond?.status === 'verified') draw(false);
+  updateReference();
 }
 
 function updateTarget() {
@@ -282,6 +362,7 @@ function display(index) {
   const types = { buy: 'ซื้อ', sell: 'ขาย', redeem: 'ไถ่ถอน', coupon: 'ดอกเบี้ย' };
   el('flow-items').replaceChildren(...result.flows.map(row => tableRow([dateText(row.date), types[row.type], formatter.format(row.amount)])));
   updateTarget();
+  updateReference();
   setText('copy-status', '');
   show('copy-text', false);
 }
@@ -373,10 +454,7 @@ async function refreshCatalog(fresh = false) {
   }
   const healthData = health.status === 'fulfilled' && health.value?.schema === 1 ? health.value : null;
   const stamp = Date.parse(healthData?.lastSuccessfulCheck);
-  const workerFresh = current?.source === 'worker' && healthData?.scheduled === true &&
-    healthData?.sourceStatus === 'complete' && healthData.publishedRevision === catalog.revision &&
-    Number.isFinite(stamp) && stamp < Date.now() + 60000 &&
-    Date.now() - stamp < 3 * healthData.intervalMinutes * 60000;
+  const workerFresh = current?.source === 'worker' && hasFreshScheduledCheck(healthData, catalog.revision);
   const last = Number.isFinite(stamp) ? checkText.format(stamp) + ' น.' : dateText(catalog.updated);
   setText('catalog-status', catalog.series.filter(row => row.status === 'verified').length +
     ' รุ่น · ตรวจล่าสุด ' + last);
@@ -388,6 +466,22 @@ async function refreshCatalog(fresh = false) {
 }
 
 el('catalog-refresh').onclick = () => refreshCatalog(true);
+
+for (const id of ['calc-tab', 'ref-tab']) {
+  el(id).onclick = () => selectTab(id);
+  el(id).onkeydown = event => {
+    const alternate = id === 'calc-tab' ? 'ref-tab' : 'calc-tab';
+    const target = { ArrowLeft: alternate, ArrowRight: alternate, Home: 'calc-tab', End: 'ref-tab' }[event.key];
+    if (!target) return;
+    event.preventDefault();
+    selectTab(target);
+    el(target).focus();
+  };
+}
+for (const id of quoteFields) el(id).oninput = () => {
+  show('ref-changed', false);
+  compareQuotes();
+};
 
 el('series-button').onclick = () => {
   if (!el('series-menu').hidden) { closeSeries(); return; }

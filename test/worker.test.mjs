@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blankState, reconcile } from '../tools/update-master.mjs';
 import { fingerprint } from '../tools/discover.mjs';
+import { hasFreshScheduledCheck } from '../site/catalog.mjs';
 
 const master = JSON.parse(readFileSync(new URL('../data/bonds.json', import.meta.url)));
 const source = 'https://www.bot.or.th/content/dam/bot/calendar/2570-IntandRedeemSchedule_Th.xlsx';
@@ -86,4 +87,20 @@ test('source outage and paused rollback hold data despite valid evidence', () =>
     const result = reconcile(master,state,report,settings({events}));
     assert.deepEqual(result.next,master);
   }
+});
+
+test('a manual refresh cannot conceal a stale or failed scheduled check', () => {
+  const initial = reconcile(master, blankState(), observe(), settings());
+  assert.equal(initial.health.lastSuccessfulScheduledCheck, now.toISOString());
+  assert.equal(hasFreshScheduledCheck(initial.health, master.revision, +now), true);
+  assert.equal(hasFreshScheduledCheck(initial.health, master.revision + 1, +now), false);
+  const later = new Date(+now + 16 * 60_000);
+  const manual = reconcile(master, initial.state, observe(), settings({now:later, scheduled:false}));
+  assert.equal(manual.health.lastSuccessfulCheck, later.toISOString());
+  assert.equal(hasFreshScheduledCheck(manual.health, master.revision, +later), false);
+  const failed = reconcile(master, initial.state, observe({status:'partial'}), settings({now:later}));
+  const retry = reconcile(master, failed.state, observe(), settings({now:later, scheduled:false}));
+  assert.equal(hasFreshScheduledCheck(retry.health, master.revision, +later), false);
+  const recovered = reconcile(master, retry.state, observe(), settings({now:later}));
+  assert.equal(hasFreshScheduledCheck(recovered.health, master.revision, +later), true);
 });

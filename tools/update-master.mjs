@@ -29,7 +29,8 @@ const isChecksumValid = value => {
 
 export function blankState() {
   return { sourceFingerprints: {}, checks: {}, pending: {}, lastChecked: null, lastSuccessfulCheck: null,
-    lastSchedulerRun: null, lastDeepCheck: null, failureStreak: 0, outbox: {}, revisionHistory: [] };
+    lastSchedulerRun: null, lastSuccessfulScheduledCheck: null, lastDeepCheck: null,
+    failureStreak: 0, outbox: {}, revisionHistory: [] };
 }
 
 function pending(state, key, fields, now) {
@@ -124,7 +125,10 @@ export function reconcile(previous, oldState, report, options = {}) {
   if (options.deep) state.lastDeepCheck = now;
   for (const [url, observation] of Object.entries(report.sources)) state.checks[url] = observation;
   const healthy = report.status === 'complete' && options.productionOK && (options.errors?.length ?? 0) === 0;
-  if (healthy) state.lastSuccessfulCheck = now;
+  if (healthy) {
+    state.lastSuccessfulCheck = now;
+    if (options.scheduled) state.lastSuccessfulScheduledCheck = now;
+  }
   state.failureStreak = healthy ? 0 : state.failureStreak + 1;
   if (state.failureStreak === 3) {
     const id = 'source-failure-' + digest(now).slice(0, 12);
@@ -248,6 +252,7 @@ export function reconcile(previous, oldState, report, options = {}) {
   validateCatalog(next);
   const health = { schema: 1, intervalMinutes: 5, scheduled: !!state.lastSchedulerRun,
     lastSchedulerRun: state.lastSchedulerRun, lastChecked: now, lastSuccessfulCheck: state.lastSuccessfulCheck,
+    lastSuccessfulScheduledCheck: state.lastSuccessfulScheduledCheck ?? null,
     publishedRevision: next.revision, sourceStatus: healthy ? 'complete' : 'partial',
     productionOK: !!options.productionOK, pending: Object.keys(state.pending).length,
     failures: state.failureStreak, sources: state.checks };
