@@ -2,6 +2,8 @@
 
 [Production](https://thai-gov-bond-calculator-siegfriedken-4066.vercel.app/) · [Public preview including sale quote comparison](https://thai-gov-bond-calculator-2459vt0f4-siegfriedken-4066.vercel.app/) · [Bond Master](public/bonds.json) · [Worker status](public/status.json)
 
+[Command Center ภาษาไทย](COMMAND_CENTER.md)
+
 ## Runtime and permissions
 
 The worker uses the dedicated public repository `siegfriedken/thai-gov-bond-master` on the Owner’s linked account. This repository hosts the deterministic worker, revision history, and JSON feed. Vercel serves the calculator from the existing project. Use only standard GitHub-hosted runners on a public repository under the 0 THB constraint. The job explicitly skips a private repository. The cron expression targets one check per five minutes and deeper document retrieval about once per hour. GitHub schedules can be delayed, and public workflows can be disabled after a long period of inactivity. No new ChatGPT task is needed.
