@@ -91,11 +91,14 @@ export function validateCatalog(data) {
 }
 
 export function hasFreshScheduledCheck(health, revision, now = Date.now()) {
-  if (health?.schema !== 1 || health.scheduled !== true || health.sourceStatus !== 'complete' ||
+  if (health?.schema !== 1 || health.sourceStatus !== 'complete' ||
       health.productionOK !== true || health.publishedRevision !== revision ||
       !Number.isInteger(health.intervalMinutes) || health.intervalMinutes < 1 || health.intervalMinutes > 60) return false;
-  const success = Date.parse(health.lastSuccessfulScheduledCheck);
-  const scheduled = Date.parse(health.lastSchedulerRun);
-  return Number.isFinite(success) && success === scheduled && success < now + 60000 &&
-    now - success < 3 * health.intervalMinutes * 60000;
+  const current = (successful, latest) => {
+    const success = Date.parse(successful);
+    return Number.isFinite(success) && success === Date.parse(latest) && success < now + 60000 &&
+      now - success < 3 * health.intervalMinutes * 60000;
+  };
+  return (health.scheduled === true && current(health.lastSuccessfulScheduledCheck, health.lastSchedulerRun)) ||
+    current(health.lastSuccessfulBackupClockCheck, health.lastBackupClockRun?.checkedAt);
 }

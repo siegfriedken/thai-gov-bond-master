@@ -33,6 +33,14 @@ export function blankState() {
     failureStreak: 0, outbox: {}, revisionHistory: [] };
 }
 
+export function backupClockRun(env) {
+  const { GITHUB_EVENT_NAME:event, GITHUB_ACTOR:actor, GITHUB_REPOSITORY_OWNER:owner,
+    GITHUB_RUN_ATTEMPT:attempt, GITHUB_RUN_ID:runId, BOND_CLOCK_TICKET:ticket } = env;
+  return event === 'workflow_dispatch' && !!owner && actor === owner && attempt === '1' &&
+    /^\d+$/.test(runId ?? '') && /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(ticket ?? '')
+    ? { runId, ticket } : null;
+}
+
 function pending(state, key, fields, now) {
   const old = state.pending[key];
   const record = { ...fields, state: 'PENDING', firstSeen: old?.firstSeen ?? now, lastChecked: now };
@@ -122,12 +130,14 @@ export function reconcile(previous, oldState, report, options = {}) {
   const next = structuredClone(previous), changes = [], accepted = new Set();
   state.lastChecked = now;
   if (options.scheduled) state.lastSchedulerRun = now;
+  if (options.backupClock) state.lastBackupClockRun = { ...options.backupClock, checkedAt: now };
   if (options.deep) state.lastDeepCheck = now;
   for (const [url, observation] of Object.entries(report.sources)) state.checks[url] = observation;
   const healthy = report.status === 'complete' && options.productionOK && (options.errors?.length ?? 0) === 0;
   if (healthy) {
     state.lastSuccessfulCheck = now;
     if (options.scheduled) state.lastSuccessfulScheduledCheck = now;
+    if (options.backupClock) state.lastSuccessfulBackupClockCheck = now;
   }
   state.failureStreak = healthy ? 0 : state.failureStreak + 1;
   if (state.failureStreak === 3) {
@@ -254,6 +264,8 @@ export function reconcile(previous, oldState, report, options = {}) {
   const health = { schema: 1, intervalMinutes: 5, scheduled: !!state.lastSchedulerRun,
     lastSchedulerRun: state.lastSchedulerRun, lastChecked: now, lastSuccessfulCheck: state.lastSuccessfulCheck,
     lastSuccessfulScheduledCheck: state.lastSuccessfulScheduledCheck ?? null,
+    lastBackupClockRun: state.lastBackupClockRun ?? null,
+    lastSuccessfulBackupClockCheck: state.lastSuccessfulBackupClockCheck ?? null,
     publishedRevision: next.revision, sourceStatus: healthy ? 'complete' : 'partial',
     productionOK: !!options.productionOK, pending: Object.keys(state.pending).length,
     failures: state.failureStreak, sources: state.checks };
@@ -320,7 +332,7 @@ export async function runUpdate() {
       deep ? verifiedEvidence(reviewDocs, reader, errors) : {}]);
     const result = reconcile(previous, state, report, { productionOK, events, evidence,
       reviewed: deep ? records : [], reviewedCalendar: deep ? reviewedCalendar : null,
-      errors, deep, scheduled: process.env.GITHUB_EVENT_NAME === 'schedule' });
+      errors, deep, scheduled: process.env.GITHUB_EVENT_NAME === 'schedule', backupClock: backupClockRun(process.env) });
     if (result.changes.length) {
       await mkdir(toFile('worker/backups'), { recursive: true });
       await writeJson('worker/backups/revision-' + previous.revision + '.json', previous);

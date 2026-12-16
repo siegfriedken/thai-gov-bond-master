@@ -42,6 +42,7 @@ jobs:
       - name: Check official sources
         env:
           BOND_FORCE_DEEP: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.clock_ticket == '') }}
+          BOND_CLOCK_TICKET: ${{ inputs.clock_ticket }}
         run: node tools/update-master.mjs
       - name: Save catalog, backup, queue, and execution heartbeat
         id: publish

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blankState, reconcile } from '../tools/update-master.mjs';
+import { backupClockRun, blankState, reconcile } from '../tools/update-master.mjs';
 import { fingerprint } from '../tools/discover.mjs';
 import { hasFreshScheduledCheck } from '../site/catalog.mjs';
 
@@ -103,4 +103,21 @@ test('a manual refresh cannot conceal a stale or failed scheduled check', () => 
   assert.equal(hasFreshScheduledCheck(retry.health, master.revision, +later), false);
   const recovered = reconcile(master, retry.state, observe(), settings({now:later}));
   assert.equal(hasFreshScheduledCheck(recovered.health, master.revision, +later), true);
+});
+
+test('the backup clock publishes its own heartbeat and manual runs cannot renew it', () => {
+  const env = { GITHUB_EVENT_NAME:'workflow_dispatch', GITHUB_ACTOR:'owner', GITHUB_REPOSITORY_OWNER:'owner',
+    GITHUB_RUN_ATTEMPT:'1', GITHUB_RUN_ID:'123', BOND_CLOCK_TICKET:'12345678-1234-4234-8234-123456789abc' };
+  const clock = backupClockRun(env);
+  assert.equal(clock.runId, '123');
+  for (const fields of [{ BOND_CLOCK_TICKET:'' }, { GITHUB_ACTOR:'other' }, { GITHUB_RUN_ATTEMPT:'2' }]) {
+    assert.equal(backupClockRun({ ...env, ...fields }), null);
+  }
+  const live = reconcile(master, blankState(), observe(), settings({ scheduled:false, backupClock:clock }));
+  assert.equal(live.health.scheduled, false);
+  assert.equal(live.health.lastBackupClockRun.ticket, env.BOND_CLOCK_TICKET);
+  assert.equal(hasFreshScheduledCheck(live.health, master.revision, +now), true);
+  const minutesLater = new Date(+now + 16 * 60000);
+  const manual = reconcile(master, live.state, observe(), settings({ now:minutesLater, scheduled:false }));
+  assert.equal(hasFreshScheduledCheck(manual.health, master.revision, +minutesLater), false);
 });
