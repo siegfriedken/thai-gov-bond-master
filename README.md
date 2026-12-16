@@ -1,12 +1,12 @@
 # Thai Government Bond Calculator V4.1.1
 
-[Production V4.1](https://thai-gov-bond-calculator-siegfriedken-4066.vercel.app/) · [Anonymous V4.1.1 preview](https://thai-gov-bond-calculator-9c5tms2db-siegfriedken-4066.vercel.app/) · [Current public master](https://thai-gov-bond-master-siegfriedken-4066.vercel.app/bonds.json)
+[Production](https://thai-gov-bond-calculator-siegfriedken-4066.vercel.app/) · [Public preview including sale quote comparison](https://thai-gov-bond-calculator-2459vt0f4-siegfriedken-4066.vercel.app/) · [Bond Master](public/bonds.json) · [Worker status](public/status.json)
 
 ## Runtime and permissions
 
 The worker uses the dedicated public repository `siegfriedken/thai-gov-bond-master` on the Owner’s linked account. This repository hosts the deterministic worker, revision history, and JSON feed. Vercel serves the calculator from the existing project. Use only standard GitHub-hosted runners on a public repository under the 0 THB constraint. The job explicitly skips a private repository. The cron expression targets one check per five minutes and deeper document retrieval about once per hour. GitHub schedules can be delayed, and public workflows can be disabled after a long period of inactivity. No new ChatGPT task is needed.
 
-The workflow runs after installation, accepts manual dispatch, and polls every five minutes on the default branch. Production acceptance requires a successful run triggered by the schedule and a readable validated public feed.
+The workflow runs after changes to its code or tests and accepts manual dispatch. Its default-branch schedule is configured every five minutes. Production acceptance requires a successful run triggered by the schedule and a readable validated public feed. Only a successful scheduled check can clear the calculator freshness warning. A recent push or manual check cannot clear a warning for a late or failed scheduled run.
 
 The issue notification step sends only deduplicated, eligible events to the repository owner as the assignee. GitHub sends any email under the user's notification preferences. Confirm actual email delivery before reporting that email is operational. The workflow needs its scoped contents/issue write permissions, uses no new long-lived secret, and contains no LINE credentials. The same event outbox can supply a future LINE transport.
 
@@ -33,3 +33,11 @@ The GitHub workflow pins the checkout action revision. The official workbook rea
 - V4.1 production `dpl_3JcHQJa8FiVGM3bywYryz4MPzPD4`
 - V4.1.1 preview `dpl_2JLp9JaFSXeSY3q6LcNXaEhWVEce`
 - Protected read-only hosted source check `dpl_CrefRViCky4iXTBdPekryW5Q8KUx` reference from the QA log
+
+## Approved release order
+
+1. Release the V4 fixes only after verifying a scheduled run, the health timestamp, and the public calculator at the existing Production URL. Keep the last working deployment available for rollback.
+2. V5.0 adds a signed-in portfolio with holdings that members can add, edit, remove and reopen across devices. Show invested amounts, interest, dated cash flows, net returns, a bond series comparison and a coupon calendar. The guest calculator remains usable without signing in or saving investment data. Show the Privacy Notice before collection and allow members to export and delete their data.
+3. V5.1 enables the Owner dashboard. It shows portfolio data and financial totals only for members with active sharing consent, records access to sensitive data, and authorizes CSV and Excel exports on the server. Revoking consent removes future Admin access. Users cannot grant themselves an Admin role or read other members' holdings.
+
+For V5, evaluate [Supabase Free](https://supabase.com/pricing) against [Firebase Spark](https://firebase.google.com/pricing). Supabase fits the PostgreSQL Row Level Security requirement. Assess a free sign-in flow for external members because [built-in email delivery](https://supabase.com/docs/guides/auth/auth-smtp) is limited to project team addresses. Keep all elevated credentials server-side. Collect only account and portfolio data required for the feature. Test with three synthetic members and a separate Admin, including isolation, authentication, holdings changes, consent and Admin permissions, before any real user can register. Use the existing Vercel project and URL with a 0 THB additional budget.
