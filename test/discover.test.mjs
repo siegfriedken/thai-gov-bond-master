@@ -74,3 +74,25 @@ test('PDMO sign-in redirect holds attachment evidence without blocking public fe
   assert.ok(!result.documents.some(document => document.url === attachment));
   assert.ok(!visited.includes(attachment));
 });
+
+test('PDMO view count changes do not signal a revision but coupon and attachment changes do', async () => {
+  const url = 'https://www.pdmo.go.th/th/press-conference/9020';
+  async function check(views, rate, attachment) {
+    const result = await discovery(raw, async address => {
+      if (address.href === url) {
+        return html('<main><h1>ออมพลัส</h1><time>11 ธันวาคม 2569</time>' +
+          '<svg class="lucide lucide-eye text-secondary"><path d="M2 1"></path></svg><span class="ms-2">' +
+          views + '</span><p>RBP39XA ' + rate + '%</p><a href="/files/' + attachment + '">ประกาศ</a></main>');
+      }
+      if (address.pathname === '/th/press-conference') return html('<a href="' + url + '">ออมพลัส</a>');
+      return html('<main>Official source</main>');
+    }, { deep:false, robots:false });
+    return { notice:result.documents.find(row => row.url === url).hash, raw:result.sources[url].hash };
+  }
+  const baseline = await check('999', '2.80', 'terms.pdf');
+  const visited = await check('1,000', '2.80', 'terms.pdf');
+  assert.equal(baseline.notice, visited.notice);
+  assert.notEqual(baseline.raw, visited.raw);
+  assert.notEqual(baseline.notice, (await check('1,000', '2.85', 'terms.pdf')).notice);
+  assert.notEqual(baseline.notice, (await check('1,000', '2.80', 'amended.pdf')).notice);
+});

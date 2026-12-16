@@ -165,13 +165,16 @@ export async function discovery(master, fetcher = fetch, config = {}) {
       if (!entry) continue;
       const html = focus(asText(entry));
       const symbols = [...symbolsFrom(html)];
+      const attachments = linksFrom(html, article.url).filter(({url}) =>
+        inDomain(url.hostname, 'pdmo.go.th') && /\.pdf$/i.test(url.pathname));
+      // The site's eye icon and adjacent counter are traffic metadata.
+      const notice = html.replace(/<svg\b[^>]*\bclass\s*=\s*["'][^"']*\blucide-eye\b[^"']*["'][^>]*>[\s\S]*?<\/svg>\s*<span\b[^>]*>\s*[\d,]+\s*<\/span>/gi, ' ');
       announcements.push({ ...article, symbols });
-      documents.push({ url: article.url, kind: 'announcement', hash: fingerprint(plain(html)), symbols });
+      documents.push({ url: article.url, kind: 'announcement', hashBasis: 'notice-content-v2',
+        hash: fingerprint(JSON.stringify([plain(notice).trim(), attachments.map(({url}) => url.href)])), symbols });
       collect(html, article.url);
       if (!deep) continue;
-      const attachments = linksFrom(html, article.url).filter(({url}) =>
-        inDomain(url.hostname, 'pdmo.go.th') && /\.pdf$/i.test(url.pathname)).slice(0, 4);
-      for (const {url} of attachments) {
+      for (const {url} of attachments.slice(0, 4)) {
         const pdf = await read(url.href, 'pdf');
         if (pdf) documents.push({ url: url.href, kind: 'terms', hash: pdf.hash, symbols });
       }

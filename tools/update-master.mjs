@@ -138,12 +138,13 @@ export function reconcile(previous, oldState, report, options = {}) {
   }
   for (const entry of report.documents) {
     const old = state.sourceFingerprints[entry.url];
-    if (old && old.hash !== entry.hash && entry.kind !== 'xi') {
+    if (old && old.hashBasis === entry.hashBasis && old.hash !== entry.hash && entry.kind !== 'xi') {
       pending(state, 'source:' + entry.url, { discovered: 'DISCOVERED', reason: 'Changed official ' + entry.kind +
         ' requires matching source evidence and review', fields: entry.kind === 'holidays' ? ['bank holidays'] : RULES,
       sources: [entry.url], sourceHash: entry.hash }, now);
     }
-    state.sourceFingerprints[entry.url] = { hash: entry.hash, lastChecked: now, lastVerified: old?.hash === entry.hash ? old.lastVerified : null };
+    state.sourceFingerprints[entry.url] = { hash: entry.hash, hashBasis: entry.hashBasis,
+      lastChecked: now, lastVerified: old?.hash === entry.hash ? old.lastVerified : null };
   }
   for (const entry of report.candidates) {
     if (!last.series.some(row => row.symbol === entry.symbol)) pending(state, 'series:' + entry.symbol,
