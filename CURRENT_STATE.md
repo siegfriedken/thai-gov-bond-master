@@ -11,3 +11,7 @@ Production V4.1.3 deployment dpl_7JtFFyofo7LnxvVroYX8MN667tP9 ใช้ URL เ�
 # NEXT_ACTION
 
 ตรวจ XI บน Production และทบทวน pending จากแหล่งทางการ ปิด Data Reliability QA แล้วพัฒนา V5 พร้อม backend ฟรีและตรวจสิทธิ User A/B/C และ Admin ก่อนเปิดรับข้อมูลจริง Token หมดอายุ 15 ม.ค. 2570
+
+## Production XI QA
+
+ทดสอบเว็บจริง SBST357A วันที่ 30, 31 ธ.ค. 2569 และ 4 ม.ค. 2570 แสดงก่อน ตรงวัน และหลัง XI พร้อมผู้รับสิทธิถูกตามวัน XI ที่มีในฐานข้อมูล ทดสอบ RBP36DA ที่ XI ไม่ครบพบตัวเลือกสามกรณี แสดงผลใน Chrome โดยไม่ล็อกอิน ยังไม่ได้ทดสอบอุปกรณ์จริง iPhone/LINE Browser รายการ pending 6 รายการยังรอหลักฐานการแก้ไขและข้อมูลรุ่น ห้ามลบโดยไม่มีหลักฐาน
