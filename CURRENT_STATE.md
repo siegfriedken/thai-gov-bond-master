@@ -57,3 +57,11 @@ QA 64/64 ผ่านทั้ง local และ GitHub Actions รอบ push 
 # NEXT_ACTION
 
 ตรวจ fallback run หลัง merge และผลการสร้าง incident issue จริง; เก็บ baseline รอบต่อไป ไม่ clear pending 6 เดิมโดยไม่มีหลักฐาน; ตรวจ LINE Yield เมื่อมีอุปกรณ์จริง (Safari Owner รายงานผ่าน). พัก V5 ตาม Owner, 0 THB เพิ่มเติม, ไม่มี paid plan หรือ ChatGPT Scheduled Task ใหม่. ไม่อนุมัติ V4 final gate ทั้งหมดจนข้อจำกัดถูกบันทึก/รับรอง.
+
+## Live fallback + alert acceptance — 17 ธ.ค. 2569
+
+10:03:39 น. Apps Script backup clock เรียก worker รอบ 49964363696 (https://github.com/siegfriedken/thai-gov-bond-master/actions/runs/49964363696) สำเร็จจริง, QA 64/64, source complete, productionOK true, revision 2, pending 6, no publication. Native cron สำเร็จล่าสุด 04:26:31 น. จึงตรวจพบ incident ตามเงื่อนไข ≥60 นาที, issue #26 (https://github.com/siegfriedken/thai-gov-bond-master/issues/26) ถูกสร้างและ assign Owner, outbox ว่างหลังส่ง และยืนยัน Gmail ของ Owner ได้รับอีเมลจริง 10:04:04 น. จาก notifications@github.com. Dedup test ผ่าน. พบประกาศ 4009 และ 3988 hash ต่างกันระหว่าง 10:00 และ 10:03 แต่ตัวเลขที่สกัด รหัสรุ่น และ attachment ไม่เปลี่ยน จึงมีหลักฐานว่าความต่างไม่ได้ปรากฏในตัวชี้วัดที่สกัด แต่ยังไม่ยืนยันข้อความทุกส่วนหรือย้อนหลังและไม่ clear pending. ข้อมูลที่ตรวจได้ยังใช้งานต่อจาก 22 verified series. ทั้งสอง scheduler หยุดพร้อมกันยังไม่มี external heartbeat alert; ไม่เพิ่มบริการ/ตาราง ChatGPT ตามข้อกำหนด.
+
+# NEXT_ACTION
+
+ระบบปกติทำงานเองผ่าน GitHub Actions + Apps Script fallback เดิม แจ้ง Owner เฉพาะ incident/ข้อมูลเปลี่ยน/รอตรวจ. ไม่ต้องสั่ง NEXT เป็นรอบ ๆ; คง pending 6 อย่างปลอดภัยจนมีหลักฐานต้นทางย้อนหลังหรือเงื่อนไขรุ่นที่เข้าถึงได้อย่างถูกต้อง. หาก Owner ใช้ LINE Browser ทดสอบกรอก Yield และยืนยันผลได้ให้บันทึกผลจริง; ยังไม่มีหลักฐานอุปกรณ์นั้น. ภายในรอบนี้ production calculator เดิมยังใช้งานได้ ไม่อนุมัติ final gate ที่ยังไม่ครบ ไม่เริ่มระบบสมาชิก. ก่อน 15 ม.ค. 2570 เปลี่ยน token ของ backup clock ตามวันหมดอายุ โดยไม่แชร์ค่า token ในแชต ค่าใช้จ่ายเพิ่มเติม 0 บาท (ไม่ได้สร้างบริการใหม่).
