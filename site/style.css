@@ -108,3 +108,23 @@ footer span { margin-left: 6px; }
 #ref-help { color: var(--muted); font-size: .9rem; }
 #ref-comparison { color: var(--green); font-weight: 720; }
 @media (min-width: 770px) { .tabs button { flex: 0 1 190px; } }
+
+.exit-reference { border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:16px; }
+.text-button { background:none; border:0; padding:5px; min-height:36px; text-decoration:underline; color:var(--green); }
+.market-more { border:1px solid var(--line); border-radius:12px; padding:12px; margin:12px 0; }
+.market-more summary { font-weight:680; cursor:pointer; min-height:34px; }
+.market-more .fields { margin-top:12px; }
+.exit-result { background:var(--dark); color:white; padding:18px; border-radius:14px; margin:15px 0; }
+.exit-result h3 { color:#e4f2e4; margin:0; font-size:1rem; }
+.exit-result dl>div { border-color:#496258; }
+.exit-result dt { color:#e1eae1; }
+.exit-total { color:var(--lime); font-size:clamp(1.45rem,4.7vw,2.3rem); font-weight:800; margin:12px 0; overflow-wrap:anywhere; }
+.exit-result button { width:100%; margin-top:10px; }
+#market-scenarios h3 { font-size:1.08rem; margin:17px 0 5px; }
+.market-cards { display:grid; gap:8px; }
+.market-card { border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+.market-card h4 { font-size:.95rem; margin:0 0 6px; }
+.market-card dl>div { padding:5px 0; }
+.market-card dd { overflow-wrap:anywhere; }
+.market-card.stress { background:#fbf4df; }
+@media (min-width:770px) { .ref-panel { max-width:900px; } .market-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
