@@ -30,7 +30,7 @@ const channels = {
 let catalog, bond, allResults = [], resultIndex = 0, calculated = false, beforeRedeem = '';
 let referenceKey = '';
 let referenceNet = null;
-let marketData = null, marketSource = 'loading', marketKey = '', simulatedYield = null, benchmarkYield = null;
+let marketData = null, marketSource = 'loading', marketKey = '', simulatedYield = null, benchmarkYield = null, yieldOrigin = '';
 const setText = (id, value) => { el(id).textContent = value; };
 const show = (id, visible) => { el(id).hidden = !visible; };
 const checkedRadio = (name) => document.querySelector('input[name="' + name + '"]:checked')?.value || '';
@@ -96,6 +96,7 @@ function assignBond(series, keepInputs = false) {
     el('sell').value = iso(Math.min(day(series.maturity), sampleSale));
     beforeRedeem = '';
     el('yield').value = runs[0].rate.toFixed(2);
+    yieldOrigin='';
     el('buy-cash').value = '';
   }
   el('calculate').disabled = false;
@@ -151,7 +152,7 @@ function invalidateRights() {
   el('principal-checked').checked = false;
 }
 
-const timingText = { before: 'ก่อน XI', on: 'ตรงวัน XI', after: 'หลัง XI' };
+const timingText = { before: 'ก่อนวันตัดสิทธิ', on: 'ตรงวันตัดสิทธิ', after: 'หลังวันตัดสิทธิ' };
 
 function showCutoff(side, situation) {
   const known = situation && situation.timing !== 'unknown';
@@ -161,7 +162,7 @@ function showCutoff(side, situation) {
   const payment = 'ดอกเบี้ยงวด ' + dateText(situation.coupon.pay);
   const action = side === 'buy' ? 'ซื้อ' : 'ขาย';
   if (!known) {
-    setText(side + '-period', payment + ' · ยังไม่มีวันตัดสิทธิ (XI) ที่ยืนยัน');
+    setText(side + '-period', payment + ' · ยังไม่ทราบวันตัดสิทธิที่ยืนยันได้');
     return action + ' · งวดนี้ยังไม่มีวัน XI ที่ยืนยัน';
   }
   const recipient = situation.entitlement
@@ -183,7 +184,9 @@ function updateForm() {
   if (bond?.status !== 'verified') return;
   const input = val();
   const redemption = input.redeem || input.sell === bond.maturity;
-  show('yield-wrap', !redemption);
+  el('ref-tab').disabled = redemption;
+  if (redemption && !el('ref-panel').hidden) selectTab('calc-tab',false);
+  updateMode();
   el('sell').disabled = input.redeem;
   show('entry-fields', input.mode === 'secondary');
   setText('buy-help', input.mode === 'secondary' ? 'วันที่จ่ายเงินและเริ่มเป็นเจ้าของ' : 'วันที่เริ่มนับดอกเบี้ยตามรายการ');
@@ -301,7 +304,8 @@ function compareQuotes() {
   show('ref-comparison', !!message);
 }
 
-const bpText = v => (v>0?'+':'')+new Intl.NumberFormat('th-TH',{maximumFractionDigits:1}).format(v)+' bp';
+const bpText = v => (v>0?'+':'')+new Intl.NumberFormat('th-TH',{maximumFractionDigits:4}).format(v)+' bp';
+const precisePercent = v => Number.isFinite(v) ? new Intl.NumberFormat('th-TH',{minimumFractionDigits:2,maximumFractionDigits:4}).format(v)+'%' : '—';
 const cashRange = values => formattedRange(values, n => new Intl.NumberFormat('th-TH',{maximumFractionDigits:0}).format(n)+' บ.');
 function modelCard(label, model, shift, stress=false) {
   const card=document.createElement('article');
@@ -309,9 +313,11 @@ function modelCard(label, model, shift, stress=false) {
   const title=document.createElement('h4');
   title.textContent=label;
   const facts=document.createElement('dl');
-  facts.append(item('Yield ตอนขาย',percent(model.yieldPct)),item('Yield ตลาดเปลี่ยน',bpText(shift)),
-    item('เงินขายสุทธิ',cashRange(model.net)),item('เงินรับรวมสุทธิ',cashRange(model.total)),item('กำไร/ขาดทุน',cashRange(model.profit)));
-  card.append(title,facts);
+  const total=document.createElement('p'); total.className='scenario-total'; total.textContent=cashRange(model.total);
+  const profit=document.createElement('p'); profit.className='caption'; profit.textContent='กำไร/ขาดทุน '+cashRange(model.profit);
+  const detail=document.createElement('details'); const summary=document.createElement('summary'); summary.textContent='ดูรายละเอียด';
+  facts.append(item('Yield ตอนขาย',precisePercent(model.yieldPct)),item('Yield ตลาดเปลี่ยน',bpText(shift)),item('เงินขายสุทธิ',cashRange(model.net)));
+  detail.append(summary,facts); card.append(title,total,profit,detail);
   return card;
 }
 
@@ -319,9 +325,11 @@ function renderMarket() {
   if(el('ref-panel').hidden) return;
   const input=val(), today=bangkokToday(), saleDay=day(input.sell);
   const known=bond?.status==='verified';
-  for(const id of ['market-valuation','market-scenarios','market-markup-detail','market-error','market-warning']) show(id,false);
+  for(const id of ['market-valuation','market-scenarios','market-markup-detail','market-error','market-warning','market-use','markup-impact','market-rights']) show(id,false);
+  el('market-tech').replaceChildren();
   simulatedYield=null; referenceNet=null; benchmarkYield=null;
   el('market-facts').replaceChildren();
+  setText('market-checked','');
   show('market-model',known && !input.redeem && input.sell!==bond.maturity);
   if(!known || input.redeem || input.sell===bond?.maturity) {
     setText('market-status',known?'ถือจนครบกำหนด ไม่ต้องประเมินราคารับซื้อ':'เลือกรุ่นและระบุข้อมูลการลงทุนก่อน');return;
@@ -338,27 +346,33 @@ function renderMarket() {
   const warn=[];
   if(marketSource==='loading') setText('market-status','กำลังโหลดข้อมูลผลประมูล…');
   else if(ref) {
-    setText('market-status','ราคาอ้างอิงจากผลประมูลล่าสุดที่อายุใกล้เคียง · ไม่ใช่ราคารับซื้อ');
+    setText('market-status','อ้างอิงผลประมูลพันธบัตรอายุใกล้เคียงจาก ธปท. · ไม่ใช่ราคาขายจริง');
     el('market-facts').append(item('อายุคงเหลือของรุ่น ณ วันขาย',formatter.format(residual)+' ปี'),
       item('พันธบัตรอ้างอิง',ref.symbol+' · '+formatter.format(ref.remaining)+' ปี'),
-      item('Yield เฉลี่ยที่ประมูลได้',formatter.format(ref.yieldPct)+'%'),
+      item('Yield เฉลี่ยที่ประมูลได้',precisePercent(ref.yieldPct)),
       item('วันที่ประมูล',dateText(ref.auction)+' · '+ref.ageDays+' วันก่อน'));
-    if(ref.ageDays>7) warn.push('ข้อมูลประมูลมีอายุ '+ref.ageDays+' วัน ไม่ใช่ Yield ตลาดล่าสุด');
+    if(ref.ageDays>7) warn.push('ข้อมูลอ้างอิง '+ref.ageDays+' วันก่อน ไม่ใช่ราคาเสนอปัจจุบัน');
   } else {
     setText('market-status','ยังไม่พบผลประมูลที่อายุใกล้เคียงและไม่เกิน 45 วัน');
-    warn.push('ไม่มี Benchmark ที่ใช้ได้: เปิดการตั้งค่าเพิ่มเติมเพื่อระบุ Yield อ้างอิงเอง ไม่สร้างราคาอัตโนมัติ');
+    warn.push('ยังประเมินอัตโนมัติไม่ได้ เปิดข้อมูลอ้างอิงและกรอก Yield เองได้');
   }
   if(marketData?.status==='unavailable'||['snapshot','saved'].includes(marketSource)||
     (marketData && Date.now()-Date.parse(marketData.lastSuccessfulCheck)>3*86400000)) warn.push('ใช้ข้อมูลตรวจสอบครั้งล่าสุด อาจไม่เป็นปัจจุบัน');
-  if(marketData) warn.push('ตรวจไฟล์ ธปท. '+checkText.format(Date.parse(marketData.lastSuccessfulCheck))+' น.');
+  if(marketData) setText('market-checked','ตรวจข้อมูล ธปท. ล่าสุด '+checkText.format(Date.parse(marketData.lastSuccessfulCheck))+' น.');
   if(day(today)<day(bond.firstSale)) warn.push('ยังขายไม่ได้ · วันแรกตามเงื่อนไข '+dateText(bond.firstSale)+' (ต้องเป็นวันทำการ)');
   if(saleDay<day(today)) warn.push('วันที่ขายเป็นวันในอดีต · Benchmark ปัจจุบันใช้จำลองย้อนหลังเท่านั้น');
   if(manualText) warn.push('ขณะนี้ใช้ Yield อ้างอิงที่คุณกรอกเอง');
+  if(manualText) setText('market-status','คำนวณจาก Yield ที่คุณกรอกเอง · ไม่ใช่ราคาขายจริง');
   setText('market-warning',warn.join('\n'));
   show('market-warning',warn.length>0);
+  const dealerBp=number('dealer-markup'), liquidityBp=number('market-liquidity');
+  const validMarkup=Number.isFinite(dealerBp)&&dealerBp>=0&&dealerBp<=500;
+  el('dealer-markup').setAttribute('aria-invalid', String(!validMarkup));
+  setText('markup-value',validMarkup?'= '+precisePercent(dealerBp/100):'0–500 bp');
+  for(const button of document.querySelectorAll('[data-markup]')) button.setAttribute('aria-pressed',String(validMarkup&&Number(button.dataset.markup)===dealerBp));
+  if(!validMarkup){setText('market-error','กรอกส่วนต่าง 0–500 bp เช่น 50 หรือ 37.5');show('market-error',true);return;}
   if(sourceYield===undefined||sourceYield===null) return;
   try {
-    const dealerBp=number('dealer-markup'), liquidityBp=number('market-liquidity');
     const make=(marketShiftBp=0,markup=dealerBp)=>valueExit(bond,catalog.holidays,input,
       exitYield({referenceYield:sourceYield,marketShiftBp,liquidityBp,dealerBp:markup}));
     const base=make();
@@ -369,14 +383,23 @@ function renderMarket() {
     // Compare paired entitlement outcomes, not independent min/max values.
     const costs=base.rows.map((row,i)=>noDealer.rows[i].net-row.net);
     const before=base.rows.map(row=>row.couponBefore), after=base.rows.map(row=>row.couponAfter);
-    el('market-base').replaceChildren(item('เงินขายสุทธิ',cashRange(base.net)),
-      item('ดอกเบี้ยก่อน/ถึงวันขาย',cashRange(before)),item('ดอกเบี้ยรับหลังขาย',cashRange(after)),
-      item('กำไร/ขาดทุนรวม',cashRange(base.profit)),item('Yield อ้างอิง',percent(sourceYield)),
+    el('market-base').replaceChildren(item('กำไร/ขาดทุนหลังภาษี',cashRange(base.profit)),
+      item('เงินขายสุทธิ (เฉพาะวันขาย)',cashRange(base.net)));
+    const annual=base.rows.map(row=>row.annualReturn === null ? null : row.annualReturn*100);
+    el('market-breakdown').replaceChildren(item('เงินลงทุน',cashRange(base.rows.map(row=>row.investment))),
+      item('ดอกเบี้ยรับถึงวันขาย',cashRange(before)),item('ดอกเบี้ยที่จะรับหลังขาย',cashRange(after)),
+      item('ผลตอบแทนช่วงถือ',formattedRange(base.rows.map(row=>row.holdingReturn*100),percent)),
+      item('ผลตอบแทนต่อปีหลังภาษี',annual.every(v=>v!==null&&Number.isFinite(v))?formattedRange(annual,percent):'—'));
+    el('market-tech').replaceChildren(item('Yield อ้างอิง',precisePercent(sourceYield)),
       item('ส่วนต่างสภาพคล่องสมมติ',bpText(liquidityBp)),item('Dealer mark-up สมมติ',bpText(dealerBp)),
-      item('Yield รับซื้อจำลอง',percent(base.yieldPct)),
+      item('Yield รับซื้อจำลอง',precisePercent(base.yieldPct)),
       item('เงินขายสุทธิที่ลดลงจาก Dealer mark-up',cashRange(costs)),
-      item('Yield ขายคุ้มทุน',formattedRange(base.breakeven,percent)));
-    show('market-valuation',true);
+      item('Yield ขายคุ้มทุน',formattedRange(base.breakeven,precisePercent)));
+    setText('markup-impact','ส่วนต่างที่เลือกทำให้เงินขายลดลงประมาณ '+cashRange(costs)+' เทียบกับไม่เผื่อส่วนต่างผู้รับซื้อ');
+    show('markup-impact',true);
+    setText('market-rights','แสดงเป็นช่วง เพราะยังไม่ทราบว่าใครมีสิทธิรับดอกเบี้ยบางงวด');
+    show('market-rights',base.rows.length>1);
+    show('market-valuation',true);show('market-use',true);
     const historical=!manualText&&ref ? historicalMoves(marketData,residual,today,input.sell):null;
     let lower=-25, upper=25;
     if(historical) {
@@ -388,12 +411,12 @@ function renderMarket() {
       setText('market-history','จำลองความไวของราคา ±25 bp และ +100 bp ไม่ใช่การพยากรณ์');
     }
     const down=make(lower),up=make(upper),stressBp=Math.max(100,upper),stress=make(stressBp);
-    el('market-cards').replaceChildren(modelCard('Yield ตลาดลดลง',down,lower),
-      modelCard('Yield ตลาดเพิ่มขึ้น',up,upper),modelCard('ทดสอบตลาดแย่ลงมาก',stress,stressBp,true));
+    el('market-cards').replaceChildren(modelCard('ดอกเบี้ยตลาดลดลง',down,lower),
+      modelCard('ดอกเบี้ยตลาดสูงขึ้น',up,upper),modelCard('ดอกเบี้ยตลาดสูงขึ้นมาก',stress,stressBp,true));
     show('market-scenarios',true);
-    el('market-markup-grid').replaceChildren(...[0,25,50,75,100].map(bp=>{
+    el('market-markup-grid').replaceChildren(...[...new Set([0,25,50,75,100,dealerBp])].sort((a,b)=>a-b).map(bp=>{
       const scenario=make(0,bp),d=document.createElement('dl');
-      d.append(item('Mark-up '+bpText(bp)+' · Yield '+percent(scenario.yieldPct),cashRange(scenario.net)));
+      d.append(item('Mark-up '+bpText(bp)+' · Yield '+precisePercent(scenario.yieldPct),cashRange(scenario.net)));
       return d;
     }));
     show('market-markup-detail',true);
@@ -435,7 +458,7 @@ function updateReference() {
     fields.forEach(id => { el(id).value = ''; });
     referenceKey = key;
   }
-  setText('ref-context', known ? bond.symbol + ' · ' + (saleDate ? 'วันรับเงิน ' + dateText(saleDate) : 'ยังไม่ได้เลือกวันขาย') : 'เลือกรุ่นพันธบัตรในแท็บคำนวณเงินขาย');
+  setText('ref-context', known ? bond.symbol + ' · ' + (saleDate ? 'วันรับเงิน ' + dateText(saleDate) : 'ยังไม่ได้เลือกวันขาย') : 'เลือกรุ่นพันธบัตรด้านบน');
   setText('ref-channel', !known ? '' : wallet ? 'เช็กราคารับซื้อของรุ่นนี้ในวอลเล็ต สบม. ในแอปเป๋าตัง' :
     bond?.channel==='broker'?'ตรวจราคา Bid และวงเงินซื้อของรุ่นนี้ใน Streaming หรือสอบถามโบรกเกอร์':'ขอราคารับซื้อรุ่นนี้จากธนาคารที่ดูแลพันธบัตรของคุณ');
   show('ref-board', known && bond.channel==='bank');
@@ -453,15 +476,25 @@ function updateReference() {
   compareQuotes();
 }
 
-function selectTab(active) {
+function updateMode(){
+  const estimating=!el('ref-panel').hidden;
+  const redemption=el('redeem').checked || (bond?.maturity && el('sell').value===bond.maturity);
+  show('yield-wrap',!estimating&&!redemption);
+  setText('mode-help',redemption?'ถือจนครบกำหนด ไม่ต้องใส่ราคาขาย':estimating?'ประเมินเงินขายอัตโนมัติ ไม่ต้องรู้ Yield':yieldOrigin==='simulated'?'ใช้ Yield จำลองจากการประเมิน ไม่ใช่ราคาเสนอจริง':'กรอก Yield ที่ธนาคารแจ้ง หรือค่าที่ต้องการจำลอง');
+  setText('calculate',estimating?'ดูเงินที่จะได้รับ':'คำนวณเงินรับสุทธิ');
+}
+
+function selectTab(active, redraw=true) {
   for (const [tab, panel] of [['calc-tab', 'calc-panel'], ['ref-tab', 'ref-panel']]) {
     el(tab).setAttribute('aria-selected', String(active === tab));
     el(tab).tabIndex = active === tab ? 0 : -1;
     show(panel, active === tab);
   }
-  if (active === 'ref-tab' && bond?.status === 'verified') draw(false);
-  if (active === 'ref-tab' && marketSource === 'loading') refreshMarketView();
-  updateReference();
+  updateMode();
+  show('advanced-result',active==='calc-tab'&&allResults.length>0);
+  if(redraw && bond?.status==='verified') draw(false);
+  if(active==='ref-tab' && marketSource==='loading') refreshMarketView();
+  if(!redraw||bond?.status!=='verified') updateReference();
 }
 
 function updateTarget() {
@@ -537,6 +570,7 @@ function draw(focus) {
   show('form-error', false);
   try {
     const input = val();
+    if(!el('ref-panel').hidden && !input.redeem) input.yield=bond.coupons[0].rate;
     allResults = calculateScenarios(bond, catalog.holidays, input);
     const buttons = allResults.length > 1 ? allResults.map(({ label }, index) => {
       const button = document.createElement('button');
@@ -549,9 +583,9 @@ function draw(focus) {
     show('scenarios', buttons.length > 0);
     display(0);
     show('results', true);
-    show('advanced-result', true);
+    show('advanced-result', el('ref-panel').hidden);
     show('empty-result', false);
-    if (focus) el('result-heading').focus();
+    if (focus) el(el('ref-panel').hidden?'result-heading':'market-heading').focus();
   } catch (error) {
     clearOutput();
     setText('form-error', error.message);
@@ -632,7 +666,8 @@ async function refreshCatalog(fresh = false) {
 el('catalog-refresh').onclick = () => { refreshCatalog(true); refreshMarketView(true); };
 el('market-reload').onclick=()=>refreshMarketView(true);
 for(const id of ['dealer-markup','market-liquidity','market-manual']) el(id).oninput=()=>{renderMarket();compareQuotes();};
-el('market-use').onclick=()=>{if(simulatedYield===null)return;el('yield').value=simulatedYield.toFixed(4);selectTab('calc-tab');draw(false);};
+for(const button of document.querySelectorAll('[data-markup]')) button.onclick=()=>{el('dealer-markup').value=button.dataset.markup;renderMarket();compareQuotes();};
+el('market-use').onclick=()=>{if(simulatedYield===null)return;el('yield').value=String(simulatedYield);yieldOrigin='simulated';calculated=true;selectTab('calc-tab');el('advanced').open=true;el('result-heading').focus();};
 
 for (const id of ['calc-tab', 'ref-tab']) {
   el(id).onclick = () => selectTab(id);
@@ -696,6 +731,7 @@ for (const id of ['buy', 'sell', 'secondary', 'redeem']) el(id).addEventListener
 });
 for (const id of ['calculator', 'advanced']) el(id).addEventListener('change', updateForm);
 el('target').addEventListener('input', updateTarget);
+el('yield').addEventListener('input',()=>{yieldOrigin='';updateMode();});
 el('copy').onclick = async () => {
   const result = allResults[resultIndex];
   if (!result) return;
@@ -725,3 +761,4 @@ el('copy').onclick = async () => {
 };
 
 refreshCatalog();
+refreshMarketView();
