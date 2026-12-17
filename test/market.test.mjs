@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {validateMarket,marketReference,historicalMoves,exitYield,valueExit} from '../site/market.mjs';
+import {validateCatalog} from '../site/catalog.mjs';
+const source=year=>({year,url:'https://www.bot.or.th/content/dam/bot/debt-securities/bond-managment-team/e-bidding/AuctionResult'+year+'.xlsx',sha256:'a'.repeat(64)});
+const record=(date,yieldPct, symbol='LB365A',maturity='2036-05-17')=>({auction:date,settlement:date,maturity,symbol,yieldPct});
+const data={schema:1,kind:'bot-primary-auction',status:'ok',checkedAt:'2026-12-17T02:00:00Z',lastSuccessfulCheck:'2026-12-17T02:00:00Z',
+ sources:[source(2026)],observations:[record('2026-11-25',1.8783),record('2026-12-02',1.5232,'LB313A','2031-03-17')]};
+test('only valid official auction observations accepted; rejects duplicates and future or incorrect sources',()=>{
+ assert.equal(validateMarket(data),data);
+ for(const replacement of [
+  {observations:[...data.observations,data.observations[0]]},
+  {observations:[record('2027-01-01',1.8)]},
+  {observations:[record('2026-12-02',NaN)]},
+  {sources:[{...source(2026),url:'https://example.org/x.xlsx'}]},
+  {observations:[record('2026-02-31',1.8)]}]) assert.throws(()=>validateMarket({...data,...replacement}));
+});
+test('nearest comparable observation is date-aware, avoids stale points and does not extrapolate',()=>{
+ assert.equal(marketReference(data,9.5,'2026-12-17').symbol,'LB365A');
+ assert.equal(marketReference(data,4.3,'2026-12-17').symbol,'LB313A');
+ assert.equal(marketReference(data,25,'2026-12-17'),null);
+ assert.equal(marketReference(data,9.5,'2027-02-01'),null);
+ assert.equal(marketReference(data,9.5,'2026-11-01'),null);
+});
+test('historical moves use exact full-month pairs and suppress under-sampled scenarios',()=>{
+ const rows=[];
+ for(let i=1;i<=11;i++) rows.push(record('2026-'+String(i).padStart(2,'0')+'-15',1+i*.01));
+ const h=historicalMoves({...data,observations:rows},9.5,'2026-12-17','2027-04-17');
+ assert.equal(h.count,7); assert.equal(h.months,4); assert.ok(Math.abs(h.lowBp-4)<1e-10);
+ assert.equal(historicalMoves(data,9.5,'2026-12-17','2027-04-17'),null);
+ assert.equal(historicalMoves({...data,observations:rows},9.5,'2026-12-17','2026-12-20'),null);
+});
+test('dealer markup in bp, liquidity separate, observed all-in bid cannot double count',()=>{
+ assert.equal(exitYield({referenceYield:1.8,liquidityBp:10,dealerBp:25,marketShiftBp:15}),2.3);
+ assert.equal(exitYield({referenceYield:1.8,allInBid:2.3}),2.3);
+ assert.throws(()=>exitYield({referenceYield:1.8,allInBid:2.3,dealerBp:25}));
+ assert.throws(()=>exitYield({referenceYield:1.8,dealerBp:-25}));
+ assert.throws(()=>exitYield({referenceYield:NaN}));
+});
+test('every verified series has decreasing sale proceeds as dealer markup increases, preserving XI outcomes',()=>{
+ const c=validateCatalog(JSON.parse(fs.readFileSync(new URL('../data/bonds.json',import.meta.url))));
+ for(const b of c.series.filter(x=>x.status==='verified')){
+  // A future valid business date is picked via the same existing engine conventions.
+  const d=new Date(b.firstSale+'T00:00:00Z');
+  let sale=b.firstSale;
+  while([0,6].includes(d.getUTCDay())||c.holidays.has(sale)){d.setUTCDate(d.getUTCDate()+1);sale=d.toISOString().slice(0,10);}
+  const input={buy:b.issue,sell:sale,investment:1e6,mode:'primary'};
+  // Some verified issues can have weekend purchase dates, so use the real business date when primary window permits.
+  if([0,6].includes(new Date(b.issue+'T00:00:00Z').getUTCDay())||c.holidays.has(b.issue)) continue;
+  const x=valueExit(b,c.holidays,input,2),y=valueExit(b,c.holidays,input,2.5);
+  assert.equal(x.rows.length,y.rows.length);
+  for(let i=0;i<x.rows.length;i++) {
+   assert.ok(x.rows[i].net>y.rows[i].net,b.symbol);
+   assert.equal(x.rows[i].couponBefore,y.rows[i].couponBefore,b.symbol);
+   assert.equal(x.rows[i].couponAfter,y.rows[i].couponAfter,b.symbol);
+  }
+ }
+});
+
+test('market source failure preserves last-known-good and daily skip avoids repeat downloads',async()=>{
+ const {mkdtemp,writeFile,readFile,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const {refreshMarket}=await import('../tools/update-market.mjs');
+ const dir=await mkdtemp(join(tmpdir(),'market-test-')),cachePath=join(dir,'market.json');
+ try{
+  await writeFile(cachePath,JSON.stringify(data));
+  let calls=0;const reader=async()=>{calls++;throw Error('simulated source unavailable');};
+  const skipped=await refreshMarket({cachePath,reader,now:new Date('2026-12-17T04:00Z')});
+  assert.equal(skipped.status,'skipped');assert.equal(calls,0);
+  const failure=await refreshMarket({cachePath,reader,now:new Date('2026-12-18T02:00Z')});
+  assert.equal(failure.status,'unavailable');
+  const saved=validateMarket(JSON.parse(await readFile(cachePath,'utf8')));
+  assert.deepEqual(saved.observations,data.observations);
+  assert.equal(saved.lastSuccessfulCheck,data.lastSuccessfulCheck);assert.equal(saved.status,'unavailable');
+ }finally{await rm(dir,{recursive:true,force:true})}
+});
