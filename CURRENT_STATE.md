@@ -79,3 +79,9 @@ Owner requested adjustable custom Mark-up and simpler UI retaining depth. Produc
 
 # NEXT_ACTION
 V4.2.1 is live; no owner action required. Continue existing automatic worker. Preserve previous pending 6 and evidence gate; no guessed data. Owner feedback on simplified UI welcome; V5 remains deferred. Rotate backup token before expiration 15 Jan 2027. STOP REASON: requested UX and Mark-up delivered and production verified; historical evidence/actual LINE device still limited as documented.
+
+## Owner verification — 17 ธ.ค. 2569
+Owner initially saw a different version; public URL and the version query both returned V4.2.1 (HTTP 200), same deployment dpl_QT9R5gVgtDQrBSZz1iqUMBNponwz. Owner followed https://thai-gov-bond-calculator-siegfriedken-4066.vercel.app/?v=4.2.1 and confirmed the displayed version now matches. Root cause on Owner device not independently proven; no new deployment or cache setting changed. This is confirmation of the correct UI, not a separate LINE Browser functional QA pass or authorization to start deferred V5.
+
+# NEXT_ACTION
+V4.2.1 public release ready for sharing, retain evidence limitations already documented. Existing worker continues. Await Owner's approval of V5 phase after the proposed stabilization period, without blocking on safely quarantined historical entries. No Owner action needed for version mismatch now.
