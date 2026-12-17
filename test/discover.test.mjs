@@ -87,11 +87,17 @@ test('PDMO view count changes do not signal a revision but coupon and attachment
       if (address.pathname === '/th/press-conference') return html('<a href="' + url + '">ออมพลัส</a>');
       return html('<main>Official source</main>');
     }, { deep:false, robots:false });
-    return { notice:result.documents.find(row => row.url === url).hash, raw:result.sources[url].hash };
+    const document = result.documents.find(row => row.url === url);
+    return { notice:document.hash, facts:document.facts, raw:result.sources[url].hash };
   }
   const baseline = await check('999', '2.80', 'terms.pdf');
   const visited = await check('1,000', '2.80', 'terms.pdf');
   assert.equal(baseline.notice, visited.notice);
+  assert.deepEqual(baseline.facts, visited.facts);
+  assert.deepEqual(baseline.facts.symbols,['RBP39XA']);
+  assert.ok(baseline.facts.numbers.includes('2.80'));
+  assert.ok(!baseline.facts.numbers.includes('999'));
+  assert.deepEqual(baseline.facts.attachments,['https://www.pdmo.go.th/files/terms.pdf']);
   assert.notEqual(baseline.raw, visited.raw);
   assert.notEqual(baseline.notice, (await check('1,000', '2.85', 'terms.pdf')).notice);
   assert.notEqual(baseline.notice, (await check('1,000', '2.80', 'amended.pdf')).notice);
