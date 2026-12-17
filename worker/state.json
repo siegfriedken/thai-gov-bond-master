@@ -510,24 +510,24 @@
   },
   "checks": {
     "https://www.pdmo.go.th/th/press-conference": {
-      "status": "ok",
-      "hash": "63fb339a6d0f92d062b734c897797434ec1fbbffc3d7f2495a04241aa2e79417",
-      "lastChecked": "2026-12-17T06:18:36.720Z"
+      "status": "unavailable",
+      "lastChecked": "2026-12-17T06:23:40.991Z",
+      "reason": "The operation was aborted due to timeout"
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "status": "ok",
-      "hash": "a90d73be7c5bd140724994f443298aa2e2fd6f9ff1a37510a317813053220ada",
-      "lastChecked": "2026-12-17T06:18:32.927Z"
+      "hash": "620272f6aa387c18fe5d9f28455cfc429787a3cec8984dcb61b3a27188aca729",
+      "lastChecked": "2026-12-17T06:23:32.840Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/Debt-Securities-Sales-to-Individuals.html": {
       "status": "ok",
-      "hash": "1df1c7d0ec922120af78da80e7572a91ea79a668e25ab816d9cac4bca7d7b937",
-      "lastChecked": "2026-12-17T06:18:33.136Z"
+      "hash": "a8bc190f5d7ab9f558535047c018da00be65e0870e1db746efc46443109fea44",
+      "lastChecked": "2026-12-17T06:23:34.762Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html": {
       "status": "ok",
-      "hash": "81c96425d8d0bbc888c7720e17c74fd6a1c1d03b980fc122d30a1e1c69fd1003",
-      "lastChecked": "2026-12-17T06:18:33.242Z"
+      "hash": "1a8561f42bf62e3eda8e8dd334334bec145bd9f6ce70229b62464e6b5b4b28e5",
+      "lastChecked": "2026-12-17T06:23:34.044Z"
     },
     "https://ibondx.thaibma.or.th/EN/Shared/Term.aspx": {
       "status": "excluded",
@@ -726,17 +726,17 @@
       "eventKey": "abc9bca0d72ceabe0fe6a84e"
     }
   },
-  "lastChecked": "2026-12-17T06:18:40.861Z",
+  "lastChecked": "2026-12-17T06:23:41.001Z",
   "lastSuccessfulCheck": "2026-12-17T06:18:40.861Z",
   "lastSchedulerRun": "2026-12-16T21:26:31.284Z",
   "lastDeepCheck": "2026-12-17T06:04:02.266Z",
-  "failureStreak": 0,
+  "failureStreak": 1,
   "outbox": {},
   "revisionHistory": [],
   "lastBackupClockRun": {
-    "runId": "49990809144",
-    "ticket": "55b47baf-40a9-4abc-9879-87f50e03a8f0",
-    "checkedAt": "2026-12-17T06:18:40.861Z"
+    "runId": "49991517735",
+    "ticket": "cda35abe-4a55-492c-b036-b703feddfbd8",
+    "checkedAt": "2026-12-17T06:23:41.001Z"
   },
   "lastSuccessfulBackupClockCheck": "2026-12-17T06:18:40.861Z",
   "lastSuccessfulScheduledCheck": "2026-12-16T21:26:31.284Z",
