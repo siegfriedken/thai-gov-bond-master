@@ -170,8 +170,17 @@ export async function discovery(master, fetcher = fetch, config = {}) {
       // The site's eye icon and adjacent counter are traffic metadata.
       const notice = html.replace(/<svg\b[^>]*\bclass\s*=\s*["'][^"']*\blucide-eye\b[^"']*["'][^>]*>[\s\S]*?<\/svg>\s*<span\b[^>]*>\s*[\d,]+\s*<\/span>/gi, ' ');
       announcements.push({ ...article, symbols });
+      const noticeText = plain(notice).trim();
+      const attachmentURLs = attachments.map(({url}) => url.href);
+      // Store only factual indicators and a digest, not the publisher's prose.
+      // Indicators are observations, never independently verified bond terms.
+      const facts = {
+        symbols: [...new Set(symbols)].sort(),
+        numbers: [...new Set(noticeText.match(/[0-9๐-๙]+(?:[.,][0-9๐-๙]+)*/g) ?? [])].sort(),
+        attachments: [...new Set(attachmentURLs)].sort()
+      };
       documents.push({ url: article.url, kind: 'announcement', hashBasis: 'notice-content-v2',
-        hash: fingerprint(JSON.stringify([plain(notice).trim(), attachments.map(({url}) => url.href)])), symbols });
+        hash: fingerprint(JSON.stringify([noticeText, attachmentURLs])), symbols, facts });
       collect(html, article.url);
       if (!deep) continue;
       for (const {url} of attachments.slice(0, 4)) {

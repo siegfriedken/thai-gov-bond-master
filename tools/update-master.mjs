@@ -140,6 +140,16 @@ export function reconcile(previous, oldState, report, options = {}) {
     if (options.backupClock) state.lastSuccessfulBackupClockCheck = now;
   }
   state.failureStreak = healthy ? 0 : state.failureStreak + 1;
+  if (healthy && options.scheduled) state.schedulerIncident = null;
+  const nativeSuccess = Date.parse(state.lastSuccessfulScheduledCheck);
+  if (options.backupClock && Number.isFinite(nativeSuccess) && +date - nativeSuccess >= 60 * 60_000 &&
+      !state.schedulerIncident) {
+    const id = 'scheduler-delay-' + digest(state.lastSuccessfulScheduledCheck).slice(0, 12);
+    state.schedulerIncident = { id, firstDetectedAt: now };
+    state.outbox[id] ??= { id, kind: 'scheduler delay',
+      summary: 'GitHub schedule has not completed a successful check for at least one hour. The fallback clock has invoked the worker; check the workflow history.',
+      sources: ['https://github.com/siegfriedken/thai-gov-bond-master/actions/workflows/bond-master.yml'] };
+  }
   if (state.failureStreak === 3) {
     const id = 'source-failure-' + digest(now).slice(0, 12);
     state.outbox[id] = { id, kind: 'consecutive check failures',
@@ -153,8 +163,16 @@ export function reconcile(previous, oldState, report, options = {}) {
         ' requires matching source evidence and review', fields: entry.kind === 'holidays' ? ['bank holidays'] : RULES,
       sources: [entry.url], sourceHash: entry.hash }, now);
     }
+    const evidence = entry.facts ? { hash: entry.hash, observedAt: now, facts: entry.facts } : null;
+    // Never reconstruct old evidence from today's response. Once a baseline
+    // exists, Git history keeps all observed revisions available for review.
+    const previousEvidence = evidence && old?.hash !== entry.hash ? old?.evidence ?? null : old?.previousEvidence ?? null;
     state.sourceFingerprints[entry.url] = { hash: entry.hash, hashBasis: entry.hashBasis,
-      lastChecked: now, lastVerified: old?.hash === entry.hash ? old.lastVerified : null };
+      lastChecked: now, lastVerified: old?.hash === entry.hash ? old.lastVerified : null,
+      ...(evidence ? {
+        evidence: old?.evidence?.hash === entry.hash ? old.evidence : evidence,
+        previousEvidence
+      } : {}) };
   }
   for (const entry of report.candidates) {
     if (!last.series.some(row => row.symbol === entry.symbol)) pending(state, 'series:' + entry.symbol,

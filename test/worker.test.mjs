@@ -121,3 +121,40 @@ test('the backup clock publishes its own heartbeat and manual runs cannot renew 
   const manual = reconcile(master, live.state, observe(), settings({ now:minutesLater, scheduled:false }));
   assert.equal(hasFreshScheduledCheck(manual.health, master.revision, +minutesLater), false);
 });
+
+test('notice evidence preserves the last observed facts without inventing missing historical facts', () => {
+  const notice = (hash, numbers) => ({url:pdmo,kind:'announcement',hashBasis:'notice-content-v2',hash,
+    facts:{symbols:['SBST357A'],numbers,attachments:[]}});
+  const previous = blankState();
+  previous.sourceFingerprints[pdmo] = {hash:'legacy',hashBasis:'notice-content-v2'};
+  const first = reconcile(master,previous,observe({documents:[notice('a',['2.80'])]}),settings());
+  assert.equal(first.state.sourceFingerprints[pdmo].previousEvidence,null);
+  assert.deepEqual(first.next,master);
+  const second = reconcile(master,first.state,observe({documents:[notice('b',['2.85'])]}),settings());
+  assert.deepEqual(second.state.sourceFingerprints[pdmo].previousEvidence.facts.numbers,['2.80']);
+  assert.deepEqual(second.state.sourceFingerprints[pdmo].evidence.facts.numbers,['2.85']);
+  assert.equal(second.state.pending['source:'+pdmo].state,'PENDING');
+  assert.deepEqual(second.next,master);
+  const third = reconcile(master,second.state,observe({documents:[notice('b',['2.85'])]}),settings());
+  assert.deepEqual(third.state.sourceFingerprints[pdmo].previousEvidence,second.state.sourceFingerprints[pdmo].previousEvidence);
+  assert.deepEqual(third.state.outbox,second.state.outbox);
+});
+
+test('fallback detects prolonged native scheduler delay once per incident', () => {
+  const first = reconcile(master,blankState(),observe(),settings());
+  const backupClock = {runId:'123',ticket:'12345678-1234-4234-8234-123456789abc'};
+  const run = (state, minutes, scheduled=false) => reconcile(master,state,observe(),
+    settings({now:new Date(+now+minutes*60000),scheduled,backupClock:scheduled?null:backupClock}));
+  const short = run(first.state,30);
+  assert.equal(Object.keys(short.state.outbox).length,0);
+  const delayed = run(short.state,61);
+  const id = delayed.state.schedulerIncident.id;
+  assert.equal(delayed.state.outbox[id].kind,'scheduler delay');
+  delete delayed.state.outbox[id]; // simulate delivery
+  const repeated = run(delayed.state,70);
+  assert.equal(Object.keys(repeated.state.outbox).length,0);
+  const recovered = run(repeated.state,71,true);
+  assert.equal(recovered.state.schedulerIncident,null);
+  const next = run(recovered.state,132);
+  assert.notEqual(next.state.schedulerIncident.id,id);
+});
