@@ -31,3 +31,11 @@ Owner รายงาน Safari ผ่าน และ LINE คิดว่า�
 # NEXT_ACTION
 
 ตรวจหลักฐานเก่าของ 4 ประกาศเพิ่มเติมและเตรียม V5 โดยไม่เปิดรับข้อมูลจริง LINE Browser การกรอก Yield ยังรอยืนยัน
+
+## V5 staging backend
+
+Owner อนุมัติ siegfried.ken Org สร้าง Supabase project thai-gov-bond-portfolio region Singapore ราคาเสนอ 0 USD/month สถานะ ACTIVE_HEALTHY สร้าง bond_holdings และ portfolio_privacy แบบ staging เปิด RLS และถอนสิทธิ anon/authenticated ทั้งหมด ตรวจด้วย SQL ยืนยันทั้งสองตารางไม่มีสิทธิ select จากสอง role advisor รายงาน INFO ยังไม่มี policy ตามสถานะปิดรับข้อมูล ไม่ได้เปิดสมาชิกและยังไม่มี Security/Privacy QA ครบ
+
+# NEXT_ACTION
+
+พัฒนา owner-only RLS พร้อม consent และ admin audit ที่ป้องกัน cross-user ทดสอบบัญชีจำลอง A/B/C/Admin ก่อน grant สิทธิ และสร้าง UI ต่อโดยไม่เปิดรับข้อมูลจริง ตรวจ LINE Yield และ pending 6 รายการต่อ
