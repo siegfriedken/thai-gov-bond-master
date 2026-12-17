@@ -1,4 +1,5 @@
 import { addMonths, calculateScenarios, cutoffState, day, following, iso, schedule } from './engine.mjs';
+import { PORTFOLIO_KEY, decodePortfolio, encodePortfolio, normalizeHolding, projectHolding, summarizePortfolio } from './portfolio.mjs';
 import { hasFreshScheduledCheck, validateCatalog } from './catalog.mjs';
 import { bangkokToday, validateMarket, marketReference, historicalMoves, exitYield, valueExit } from './market.mjs';
 
@@ -67,6 +68,7 @@ function assignBond(series, keepInputs = false) {
     setText('evidence', 'ข้อมูลรุ่นยังไม่ครบ · ตรวจล่าสุด ' + dateText(series.lastVerified));
     el('sources').replaceChildren(...series.sources.map((url, i) => link(url, 'เอกสารอ้างอิง ' + (i + 1))));
     el('calculate').disabled = true;
+    el('portfolio-save').disabled = true;
     for (const id of ['buy-choice', 'sell-choice', 'buy-xi', 'sell-xi']) show(id, false);
     clearOutput();
     return;
@@ -100,6 +102,7 @@ function assignBond(series, keepInputs = false) {
     el('buy-cash').value = '';
   }
   el('calculate').disabled = false;
+  el('portfolio-save').disabled = false;
   updateForm();
 }
 
@@ -661,6 +664,7 @@ async function refreshCatalog(fresh = false) {
   setText('catalog-warning', offline ? 'กำลังใช้ข้อมูลสำรองล่าสุดที่ตรวจแล้ว ข้อมูลอาจไม่เป็นปัจจุบัน' :
     'ยังยืนยันการตรวจอัตโนมัติล่าสุดไม่ได้ กำลังใช้ข้อมูลรุ่นที่ตรวจแล้ว');
   document.documentElement.dataset.catalogSource = current?.source ?? 'saved';
+  renderPortfolio();
 }
 
 el('catalog-refresh').onclick = () => { refreshCatalog(true); refreshMarketView(true); };
@@ -704,7 +708,7 @@ document.addEventListener('click', event => {
   if (!event.target.closest('.series-picker')) closeSeries();
 });
 el('calculator').addEventListener('submit', event => {
-  event.preventDefault(); calculated = true; draw(true);
+  event.preventDefault(); if(portfolioEntry) { saveHolding(); return; } calculated = true; draw(true);
 });
 for (const id of ['buy', 'sell', 'secondary', 'redeem']) el(id).addEventListener('change', () => {
   invalidateRights();
@@ -759,6 +763,178 @@ el('copy').onclick = async () => {
     setText('copy-status', 'แตะค้างเพื่อคัดลอกข้อความ');
   }
 };
+
+
+// V4.3 personal portfolio — all holdings remain in this browser.
+let portfolioEntry = false, editingHolding = null, previousCalc = null, showAllCoupons = false;
+const portfolioRange = values => values[0] === values[1] ? money(values[0]) : money(values[0]) + ' – ' + money(values[1]);
+const portfolioRead = () => decodePortfolio(localStorage.getItem(PORTFOLIO_KEY));
+function portfolioStore(rows) {
+  const raw = encodePortfolio(rows);
+  localStorage.setItem(PORTFOLIO_KEY, raw);
+  if (localStorage.getItem(PORTFOLIO_KEY) !== raw) throw new Error('เบราว์เซอร์ไม่สามารถเก็บข้อมูลพอร์ตได้');
+}
+function portfolioMessage(id, message) {
+  setText(id,message);
+  show(id,!!message);
+}
+function portfolioButton(label, action, danger=false) {
+  const button=document.createElement('button');
+  button.type='button'; button.className='secondary' + (danger?' remove-holding':'');
+  button.textContent=label; button.onclick=action; return button;
+}
+function portfolioCard({holding:h,result:r,error}) {
+  const card=document.createElement('article'); card.className='panel holding-card';
+  const title=document.createElement('h3'); title.textContent=h.symbol;
+  const name=document.createElement('p'); name.className='holding-name'; name.textContent=r?.bond.name ?? 'ข้อมูลรุ่นยังคำนวณไม่ได้';
+  const cost=document.createElement('strong'); cost.className='holding-cost'; cost.textContent=money(h.investment);
+  const date=document.createElement('small'); date.textContent='ซื้อ ' + dateText(h.buy) + (r?' · '+(r.matured?'ครบกำหนดแล้ว':'ครบกำหนด '+dateText(r.maturityDate)):'');
+  card.append(title,name,cost,date);
+  if (r) {
+    const dl=document.createElement('dl');
+    dl.append(item('เงินต้นที่ถือ (โดยประมาณ)',portfolioRange(r.face)),
+      item('ดอกเบี้ยงวดถัดไป',r.calendar.length ? dateText(r.calendar[0].date)+' · '+portfolioRange(r.calendar[0].amount):'ไม่มีงวดถัดไป'),
+      item('ดอกเบี้ยที่เหลือ (สุทธิ)',portfolioRange(r.future)),
+      item('กำไรสุทธิหากถือจนครบกำหนด',portfolioRange(r.netProfit)),
+      item('ผลตอบแทนต่อปีหลังภาษี หากถือจนครบกำหนด',r.netXirr?.every(Number.isFinite)?formattedRange(r.netXirr.map(v=>v*100),percent):'—'));
+    card.append(dl);
+  } else {
+    const p=document.createElement('p'); p.className='error'; p.textContent=error; card.append(p);
+  }
+  const actions=document.createElement('div'); actions.className='holding-actions';
+  const estimate=portfolioButton('ประเมินราคาขาย',()=>useHolding(h,false));
+  estimate.disabled=!r || r.matured;
+  const edit=portfolioButton('แก้ไข',()=>useHolding(h,true)); edit.disabled=!catalog?.series.some(b=>b.symbol===h.symbol&&b.status==='verified');
+  const remove=portfolioButton('ลบ',()=>{
+    if(!window.confirm('ลบรายการ '+h.symbol+' จากพอร์ตนี้?')) return;
+    try {
+      const rows=portfolioRead();
+      if(!rows.some(row=>row.id===h.id&&JSON.stringify(row)===JSON.stringify(h))) throw new Error('รายการเปลี่ยนจากอีกหน้าต่าง กรุณาลองใหม่');
+      portfolioStore(rows.filter(row=>row.id!==h.id));
+      renderPortfolio(); portfolioMessage('portfolio-notice','ลบรายการแล้ว');
+    } catch(e) { portfolioMessage('portfolio-error',e.message); }
+  },true);
+  actions.append(estimate,edit,remove); card.append(actions); return card;
+}
+function renderPortfolio() {
+  if (el('portfolio-view').hidden) return;
+  try {
+    const rows = portfolioRead();
+    const summary = summarizePortfolio(rows,catalog,bangkokToday());
+    portfolioMessage('portfolio-error',summary.incomplete ? 'คำนวณไม่ได้ '+summary.incomplete+' รายการ ยอดประมาณการรวมถูกซ่อนไว้เพื่อไม่ให้เข้าใจผิด' : '');
+    el('portfolio-add').disabled=!catalog;
+    el('portfolio-export').disabled=false;
+    show('portfolio-summary',rows.length>0); show('portfolio-empty',rows.length===0);
+    setText('portfolio-count',rows.length+' รายการ (รวมรายการที่ครบกำหนดแล้วถ้ายังไม่ลบ)');
+    setText('portfolio-cost',money(summary.cost));
+    for(const [id,value] of [['portfolio-past',summary.past],['portfolio-future',summary.future],['portfolio-profit',summary.total]]) {
+      setText(id,summary.incomplete?'—':portfolioRange(value));
+    }
+    el('portfolio-list').replaceChildren(...summary.rows.map(portfolioCard));
+    show('portfolio-calendar',summary.calendar.length>0&&!summary.incomplete);
+    el('portfolio-calendar-rows').replaceChildren(...summary.calendar.slice(0,showAllCoupons?undefined:8).map(row=>tableRow([dateText(row.date),portfolioRange(row.amount)])));
+    show('portfolio-more',summary.calendar.length>8);
+    setText('portfolio-more',showAllCoupons?'แสดงเฉพาะ 8 งวดถัดไป':'ดูทุกงวด');
+  } catch(e) {
+    portfolioMessage('portfolio-error','อ่านพอร์ตในเบราว์เซอร์นี้ไม่ได้ · '+e.message+' · ยังไม่ได้เขียนทับข้อมูลเดิม');
+    el('portfolio-add').disabled=true; el('portfolio-export').disabled=true;
+    show('portfolio-summary',false); show('portfolio-empty',false); show('portfolio-calendar',false); el('portfolio-list').replaceChildren();
+  }
+}
+function selectMainView(view) {
+  show('calculator-view',view==='calc'); show('portfolio-view',view==='portfolio');
+  el('view-calculator').setAttribute('aria-pressed',String(view==='calc'));
+  el('view-portfolio').setAttribute('aria-pressed',String(view==='portfolio'));
+  if(view==='portfolio') { renderPortfolio(); el('portfolio-heading').focus(); }
+}
+function resetEntry() {
+  portfolioEntry=false; editingHolding=null;
+  delete el('calculator-view').dataset.portfolioEntry;
+  setText('form-heading','ข้อมูลพันธบัตรของคุณ'); setText('portfolio-save','+ บันทึกเข้าพอร์ต');
+  show('portfolio-entry-note',false); show('portfolio-cancel',false);
+  portfolioMessage('portfolio-save-message','');
+  if(previousCalc) {
+    const { series,input,ref }=previousCalc;
+    previousCalc=null;
+    if(series?.status==='verified') {
+      setPurchaseForm(series,input,input.redeem,input.sell,input.yield);
+      el('fees').value=input.fees; selectTab(ref,false); updateForm();
+    } else if(series) assignBond(series);
+  }
+}
+function setPurchaseForm(series,input,redeem=false,sell='',saleYield=null) {
+  calculated=false;
+  el('secondary').checked=input.mode==='secondary'; el('redeem').checked=redeem;
+  el('investment').value=String(input.investment);
+  invalidateRights(); assignBond(series);
+  el('buy').value=input.buy; el('buy-cash').value=input.cashBuy||'';
+  el('sell').value=redeem?series.maturity:sell||iso(Math.min(day(series.maturity),
+    following(Math.max(day(bangkokToday()),day(series.firstSale),day(input.buy)+1),catalog.holidays)));
+  if(saleYield!==null&&Number.isFinite(saleYield)) el('yield').value=saleYield;
+  el('entry-mode').value=input.entryMode||'yield'; el('entry-quote').value=input.entryQuote??'';
+  for (const radio of document.querySelectorAll('input[name=buyRight]')) radio.checked=radio.value===(input.buyRight||'');
+  for (const radio of document.querySelectorAll('input[name=sellRight]')) radio.checked=radio.value===(input.sellRight||'');
+  el('principal-checked').checked=!!input.principalConfirmed;
+  for (const [id,value] of [['coupon-tax',input.tax.coupon],['gain-tax',input.tax.gain],['accrued-tax',input.tax.accrued],['tax-method',input.tax.method]]) el(id).value=value;
+  el('fees').value=0; clearOutput(); updateForm();
+}
+function beginEntry(h=null) {
+  if (!catalog) return;
+  previousCalc={series:bond,input:val(),ref:el('ref-panel').hidden?'calc-tab':'ref-tab'};
+  portfolioEntry=true; editingHolding=h;
+  el('calculator-view').dataset.portfolioEntry='';
+  setText('form-heading',h?'แก้ไขพันธบัตรที่ถืออยู่':'เพิ่มพันธบัตรที่ถืออยู่');
+  setText('portfolio-save',h?'บันทึกการแก้ไข':'บันทึกเข้าพอร์ต');
+  show('portfolio-entry-note',true); show('portfolio-cancel',true);
+  portfolioMessage('portfolio-save-message','');
+  if(h) {
+    const series=catalog.series.find(b=>b.symbol===h.symbol&&b.status==='verified');
+    setPurchaseForm(series,h,true);
+  } else {
+    const series=catalog.series.find(b=>b.status==='verified'&&b.issue<=bangkokToday()&&b.maturity>=bangkokToday()) || catalog.series.find(b=>b.status==='verified');
+    setPurchaseForm(series,{investment:100000,buy:series.issue,mode:'primary',tax:{coupon:15,gain:15,accrued:0,method:'dirty'}},true);
+  }
+  selectMainView('calc'); selectTab('calc-tab',false); el('series-button').focus();
+}
+function useHolding(h,edit) {
+  if(edit) return beginEntry(h);
+  const series=catalog?.series.find(b=>b.symbol===h.symbol&&b.status==='verified');
+  if(!series) return;
+  setPurchaseForm(series,{...h,principalConfirmed:false}); selectMainView('calc'); selectTab('ref-tab',true);
+  el('form-heading').scrollIntoView({block:'start'});
+}
+function saveHolding() {
+  try {
+    if(!bond||bond.status!=='verified') throw new Error('เลือกรุ่นที่ยืนยันข้อมูลแล้ว');
+    const input=val();
+    const h=normalizeHolding({...input,symbol:bond.symbol,id:editingHolding?.id??(crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(18)),v=>v.toString(16).padStart(2,'0')).join(''))});
+    projectHolding(h,catalog,bangkokToday());
+    const rows=portfolioRead();
+    if(editingHolding&&!rows.some(row=>JSON.stringify(row)===JSON.stringify(editingHolding))) throw new Error('รายการเดิมถูกเปลี่ยนหรือลบจากอีกหน้าต่าง กรุณาเปิดใหม่');
+    portfolioStore(editingHolding?rows.map(row=>row.id===h.id?h:row):[...rows,h]);
+    if(portfolioEntry) resetEntry();
+    selectMainView('portfolio'); portfolioMessage('portfolio-notice','บันทึกในเบราว์เซอร์นี้แล้ว');
+  } catch(error) { portfolioMessage('portfolio-save-message','ยังไม่ได้บันทึก · '+error.message); }
+}
+el('view-calculator').onclick=()=>{ if(portfolioEntry) resetEntry(); selectMainView('calc'); };
+el('view-portfolio').onclick=()=>{ if(portfolioEntry) resetEntry(); portfolioMessage('portfolio-notice',''); selectMainView('portfolio'); };
+el('portfolio-add').onclick=()=>beginEntry();
+el('portfolio-cancel').onclick=()=>{resetEntry(); selectMainView('portfolio');};
+el('portfolio-save').onclick=saveHolding;
+el('portfolio-more').onclick=()=>{showAllCoupons=!showAllCoupons; renderPortfolio();};
+el('portfolio-export').onclick=()=>{
+  try { el('portfolio-backup-text').value=encodePortfolio(portfolioRead()); el('portfolio-backup-text').focus(); el('portfolio-backup-text').select(); portfolioMessage('portfolio-notice','คัดลอกข้อความเพื่อเก็บข้อมูลสำรอง'); }
+  catch(e) { portfolioMessage('portfolio-error',e.message); }
+};
+el('portfolio-import').onclick=()=>{
+  try {
+    const text=el('portfolio-backup-text').value.trim();
+    const rows=decodePortfolio(text);
+    if(!window.confirm('แทนที่พอร์ตในเบราว์เซอร์นี้ด้วยข้อมูลสำรอง '+rows.length+' รายการ?'))return;
+    portfolioStore(rows); el('portfolio-backup-text').value=''; renderPortfolio(); portfolioMessage('portfolio-notice','นำเข้าข้อมูลสำเร็จ');
+  } catch(e) { portfolioMessage('portfolio-error','ยังไม่ได้นำเข้า · '+e.message); }
+};
+window.addEventListener('storage',event=>{if(event.key===PORTFOLIO_KEY||event.key===null)renderPortfolio();});
 
 refreshCatalog();
 refreshMarketView();

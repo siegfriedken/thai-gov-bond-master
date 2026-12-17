@@ -18,10 +18,16 @@
     </div>
   </header>
   <main class="wrap">
+    <nav class="main-nav" aria-label="เมนูหลัก">
+      <button id="view-calculator" type="button" aria-pressed="true">คำนวณราคาขาย</button>
+      <button id="view-portfolio" type="button" aria-pressed="false">พอร์ตของฉัน</button>
+    </nav>
+    <div id="calculator-view">
     <div class="workspace">
 
       <section class="panel form-panel" aria-labelledby="form-heading">
         <h2 id="form-heading">ข้อมูลพันธบัตรของคุณ</h2>
+        <p id="portfolio-entry-note" class="caption" hidden>กรอกเฉพาะพันธบัตรที่คุณถืออยู่ ไม่ต้องระบุราคาหรือวันที่ขาย</p>
         <div class="tabs" role="tablist" aria-label="คุณมีราคาที่ผู้รับซื้อเสนอแล้วหรือยัง">
           <button id="ref-tab" type="button" role="tab" aria-selected="true" aria-controls="ref-panel">ยังไม่รู้ราคาขาย</button>
           <button id="calc-tab" type="button" role="tab" aria-selected="false" aria-controls="calc-panel" tabindex="-1">กรอก Yield เอง</button>
@@ -62,7 +68,7 @@
               <input id="buy" type="date" aria-describedby="buy-help">
               <small id="buy-help">วันที่เริ่มนับดอกเบี้ยตามรายการ</small>
             </label>
-            <label>วันที่ต้องการขาย
+            <label id="sale-field">วันที่ต้องการขาย
               <input id="sell" type="date" aria-describedby="sale-help">
               <small id="sale-help">วันที่คาดว่าจะได้รับเงินค่าขาย</small>
             </label>
@@ -73,7 +79,7 @@
           </div>
           <div class="choices">
             <label><input id="secondary" type="checkbox"> ซื้อจากผู้ถือรายอื่น</label>
-            <label><input id="redeem" type="checkbox"> ถือจนครบกำหนด</label>
+            <label id="redeem-label"><input id="redeem" type="checkbox"> ถือจนครบกำหนด</label>
           </div>
           <div id="entry-fields" class="entry-fields" hidden>
             <label>ข้อมูลที่รู้ตอนซื้อ
@@ -108,6 +114,9 @@
           </label>
           <p class="error" id="form-error" role="alert" hidden></p>
           <button type="submit" id="calculate" class="primary" disabled>ดูเงินที่จะได้รับ</button>
+          <button type="button" id="portfolio-save" class="secondary portfolio-save" disabled>+ บันทึกเข้าพอร์ต</button>
+          <button type="button" id="portfolio-cancel" class="secondary portfolio-save" hidden>ยกเลิก</button>
+          <p id="portfolio-save-message" class="error" role="alert" hidden></p>
         </form>
       </section>
 
@@ -261,7 +270,46 @@
         <p>ราคาและผลตอบแทนเป็นการจำลอง ผลซื้อขายจริงขึ้นกับราคาเสนอ หน่วยซื้อขาย เวลาโอนสิทธิ และวิธีหักภาษีของผู้ให้บริการ</p>
       </div>
     </details>
+    </div>
+    <section id="portfolio-view" class="portfolio-view" aria-labelledby="portfolio-heading" hidden>
+      <div class="panel portfolio-top">
+        <h2 id="portfolio-heading" tabindex="-1">พอร์ตของฉัน</h2>
+        <p class="caption">ข้อมูลบันทึกในเบราว์เซอร์นี้เท่านั้น ไม่ส่งเงินลงทุนไปยังผู้ดูแลเว็บ ไม่ต้องสมัครสมาชิก</p>
+        <button type="button" class="primary" id="portfolio-add" disabled>+ เพิ่มพันธบัตรที่ถืออยู่</button>
+        <p id="portfolio-notice" role="status" class="note" hidden></p>
+        <p id="portfolio-error" role="alert" class="error" hidden></p>
+      </div>
+      <div id="portfolio-summary" class="panel" hidden>
+        <div class="caption" id="portfolio-count"></div>
+        <div class="caption">เงินลงทุนรวมของรายการที่บันทึก</div>
+        <strong class="portfolio-total" id="portfolio-cost"></strong>
+        <div class="portfolio-metrics">
+          <div><small>ดอกเบี้ยตามกำหนดที่ผ่านมา (สุทธิ)</small><strong id="portfolio-past">—</strong></div>
+          <div><small>ดอกเบี้ยที่คาดว่าจะได้รับต่อไป (สุทธิ)</small><strong id="portfolio-future">—</strong></div>
+          <div><small>กำไรสุทธิรวม หากถือจนครบกำหนด</small><strong id="portfolio-profit">—</strong></div>
+        </div>
+        <p class="caption">ประมาณการจากกำหนดจ่ายและภาษีที่เลือก ไม่ใช่ยอดที่ยืนยันว่าได้รับเงินจริง ไม่รวมการขายก่อนครบกำหนด</p>
+      </div>
+      <div class="panel" id="portfolio-empty">
+        <h2>ยังไม่มีพันธบัตรที่บันทึกไว้</h2>
+        <p>เลือกรุ่นและเงินลงทุนเพื่อดูดอกเบี้ยที่จะได้รับ</p>
+      </div>
+      <div id="portfolio-list"></div>
+      <section id="portfolio-calendar" class="panel" hidden>
+        <h2>ปฏิทินรับดอกเบี้ย</h2>
+        <p class="caption">งวดถัดไปตามข้อมูลปัจจุบัน · สุทธิหลังภาษี · ไม่รวมเงินต้นไถ่ถอน</p>
+        <div class="table-scroll"><table><thead><tr><th scope="col">วันที่</th><th scope="col">ประมาณการเงินรับ</th></tr></thead><tbody id="portfolio-calendar-rows"></tbody></table></div>
+        <button id="portfolio-more" class="secondary portfolio-save" hidden>ดูทุกงวด</button>
+      </section>
+      <details class="panel portfolio-backup">
+        <summary>สำรอง / ย้ายพอร์ตไปเครื่องอื่น</summary>
+        <p class="caption">หากล้างข้อมูลเบราว์เซอร์ เปลี่ยนเครื่อง หรือเปิดจาก LINE แทน Safari พอร์ตอาจไม่อยู่แล้ว คัดลอกข้อมูลสำรองเก็บในที่ปลอดภัย นำเข้าจากเครื่องอื่นได้ ข้อมูลสำรองมีจำนวนเงินลงทุนของคุณ</p>
+        <button class="secondary portfolio-save" id="portfolio-export">แสดงข้อมูลสำรองสำหรับคัดลอก</button>
+        <label>ข้อมูลสำรอง<textarea id="portfolio-backup-text" rows="4" autocomplete="off" spellcheck="false" placeholder="คัดลอกเก็บ หรือวางข้อมูลสำรองเดิม"></textarea></label>
+        <button class="secondary portfolio-save" id="portfolio-import">นำเข้าข้อมูลสำรอง (แทนที่พอร์ตเดิม)</button>
+      </details>
+    </section>
   </main>
-  <footer class="wrap">Thai Government Bond Calculator <span>V4.2.1</span></footer>
+  <footer class="wrap">Thai Government Bond Calculator <span>V4.3 Preview</span></footer>
 </body>
 </html>
