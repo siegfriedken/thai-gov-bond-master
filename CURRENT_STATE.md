@@ -47,3 +47,13 @@ Owner ให้ปิดงาน V4 เครื่องคำนวณแล�
 # NEXT_ACTION
 
 ตรวจรายละเอียดและจัดการ pending ด้วยหลักฐานเท่านั้น ตรวจผลกรอก Yield บน LINE และทบทวนระบบแจ้งเตือนการหยุดทำงานของ scheduler ก่อนประกาศ V4 สมบูรณ์ ระบบสมาชิกพักไว้ตาม Owner
+
+## V4 data reliability — 17 ธ.ค. 2569 10:00 น. เวลาไทย
+
+PR #25 merge 6f4d4f8dddf8a25e457f5453f32843a1e16faa0f: เพิ่มหลักฐานเชิงข้อเท็จจริง (รหัสรุ่น ตัวเลขที่ปรากฏโดยยังไม่รับรองความหมาย รายการ attachment และ hash) ของประกาศเพื่อเทียบการเปลี่ยนแปลงในอนาคต กักข้อมูลที่ไม่ครบเหมือนเดิม ไม่สร้างข้อมูลเก่าเทียม เพิ่มแจ้งเหตุ native scheduler ล่าช้า ≥60 นาทีผ่าน outbox/issue เดิมเมื่อ fallback ทำงาน โดย deduplicate ตลอด incident และ reset เมื่อ native check สำเร็จ ไม่มีระบบ scheduler ใหม่ ไม่มีการแก้ production website หรือ catalog โดยตรง
+
+QA 64/64 ผ่านทั้ง local และ GitHub Actions รอบ push 49963908748 (https://github.com/siegfriedken/thai-gov-bond-master/actions/runs/49963908748) เวลา 10:00:53 น. source complete, productionOK true, revision 2, pending 6, ไม่มีการเปลี่ยน bond terms, บันทึก baseline ทั้ง 4 URL แล้ว ยังไม่มี baseline ย้อนหลังก่อนการเปลี่ยนเดิม จึงคง 6 รายการ pending. การทดสอบ simulated incident ผ่าน แต่การรับอีเมลจริงยังไม่ยืนยัน (GitHub issue notification ขึ้นกับการตั้งค่าของ Owner). Native cron สำเร็จล่าสุด 04:26:31 น. เวลาไทย; fallback ทำงานจริงล่าสุดก่อนรอบ push 09:58:40 น. เวลาไทยตาม heartbeat ก่อน push. ทั้งสองนาฬิกาหยุดพร้อมกันยังตรวจจากภายในระบบไม่ได้.
+
+# NEXT_ACTION
+
+ตรวจ fallback run หลัง merge และผลการสร้าง incident issue จริง; เก็บ baseline รอบต่อไป ไม่ clear pending 6 เดิมโดยไม่มีหลักฐาน; ตรวจ LINE Yield เมื่อมีอุปกรณ์จริง (Safari Owner รายงานผ่าน). พัก V5 ตาม Owner, 0 THB เพิ่มเติม, ไม่มี paid plan หรือ ChatGPT Scheduled Task ใหม่. ไม่อนุมัติ V4 final gate ทั้งหมดจนข้อจำกัดถูกบันทึก/รับรอง.
