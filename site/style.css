@@ -175,3 +175,29 @@ footer span { margin-left: 6px; }
   #calculator > .fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   #calculator input[type=date] { padding:10px 8px; font-size:.95rem; }
 }
+
+/* V4.3 Preview — local personal portfolio */
+.main-nav { display:flex; gap:8px; margin:16px 0 0; }
+.main-nav button { flex:1; min-width:0; min-height:48px; border:1px solid var(--line); border-radius:12px; padding:10px; background:white; font-weight:700; }
+.main-nav button[aria-pressed=true] { color:white; background:var(--green); border-color:var(--green); }
+.portfolio-save { width:100%; margin-top:8px; }
+.portfolio-view { display:grid; gap:12px; margin:16px auto; max-width:720px; }
+.portfolio-top p { margin:5px 0 12px; }
+.portfolio-total { display:block; font-size:clamp(1.5rem,6vw,2.3rem); overflow-wrap:anywhere; }
+.portfolio-metrics { display:grid; gap:10px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+.portfolio-metrics strong { display:block; overflow-wrap:anywhere; }
+.portfolio-metrics small { margin:0; }
+#portfolio-list { display:grid; gap:12px; }
+#portfolio-list:empty { display:none; }
+.holding-card h3 { font-size:1.04rem; margin:0; overflow-wrap:anywhere; }
+.holding-card .holding-name { margin:2px 0; color:var(--muted); font-size:.82rem; }
+.holding-card .holding-cost { display:block; font-size:1.2rem; overflow-wrap:anywhere; }
+.holding-card .holding-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.holding-actions button { flex:1 1 auto; min-height:46px; font-size:.87rem; padding:8px; }
+.holding-actions .remove-holding { background:white; color:#982f39; border-color:var(--line); }
+.portfolio-backup summary { cursor:pointer; font-weight:700; }
+#portfolio-backup-text { resize:vertical; font-size:14px; }
+#calculator-view[data-portfolio-entry] .workspace { grid-template-columns:minmax(0,1fr); max-width:720px; margin-left:auto; margin-right:auto; }
+#calculator-view[data-portfolio-entry] :is(.result-area,.form-panel .tabs,#mode-help,#sale-field,#redeem-label,#yield-wrap,#sell-xi,#sell-choice,#calculate) { display:none!important; }
+#calculator-view[data-portfolio-entry] #portfolio-save { background:var(--green); color:white; }
+@media (min-width:550px) { .portfolio-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } .main-nav button { flex:0 1 240px; } }
