@@ -75,3 +75,12 @@ test('market source failure preserves last-known-good and daily skip avoids repe
   assert.equal(saved.lastSuccessfulCheck,data.lastSuccessfulCheck);assert.equal(saved.status,'unavailable');
  }finally{await rm(dir,{recursive:true,force:true})}
 });
+
+test('exact custom fractional dealer mark-up and allowed bounds',()=>{
+  const ref=1.8783;
+  assert.ok(Math.abs(exitYield({referenceYield:ref,dealerBp:37.5})-2.2533)<1e-12);
+  assert.ok(Math.abs(exitYield({referenceYield:ref,dealerBp:50})-2.3783)<1e-12);
+  assert.ok(Math.abs(exitYield({referenceYield:ref,dealerBp:0})-ref)<1e-12);
+  assert.ok(Math.abs(exitYield({referenceYield:ref,dealerBp:500})-6.8783)<1e-12);
+  for(const dealerBp of [-1,500.01,NaN,Infinity]) assert.throws(()=>exitYield({referenceYield:ref,dealerBp}));
+});
