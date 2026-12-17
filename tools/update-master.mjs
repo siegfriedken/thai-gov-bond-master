@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validateCatalog } from '../site/catalog.mjs';
 import { day, iso, schedule } from '../site/engine.mjs';
 import { discovery, fingerprint, sourceReader } from './discover.mjs';
+import { refreshMarket } from './update-market.mjs';
 
 const CATALOG_URL = 'https://thai-gov-bond-master-siegfriedken-4066.vercel.app/bonds.json';
 const SITE_URL = 'https://thai-gov-bond-calculator-siegfriedken-4066.vercel.app';
@@ -358,7 +359,8 @@ export async function runUpdate() {
     }
     await writeJson('worker/state.json', result.state);
     await writeJson('public/status.json', result.health);
-    console.log(JSON.stringify({ run: process.env.GITHUB_RUN_ID ?? 'manual', ...result.health,
+    const market = await refreshMarket({reader,force:process.env.BOND_FORCE_DEEP === 'true'});
+    console.log(JSON.stringify({ run: process.env.GITHUB_RUN_ID ?? 'manual', ...result.health, market,
       errors: report.errors.concat(errors), changes: result.changes.map(change => change.symbol) }, null, 2));
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
