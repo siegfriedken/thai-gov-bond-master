@@ -39,3 +39,11 @@ Owner อนุมัติ siegfried.ken Org สร้าง Supabase project t
 # NEXT_ACTION
 
 พัฒนา owner-only RLS พร้อม consent และ admin audit ที่ป้องกัน cross-user ทดสอบบัญชีจำลอง A/B/C/Admin ก่อน grant สิทธิ และสร้าง UI ต่อโดยไม่เปิดรับข้อมูลจริง ตรวจ LINE Yield และ pending 6 รายการต่อ
+
+## Owner phase change — 17 ธ.ค. 2569
+
+Owner ให้ปิดงาน V4 เครื่องคำนวณและอัปเดตข้อมูลก่อน พักระบบสมาชิกและ Admin ไว้ phase หลัง ปัจจุบัน Production V4.1.3 รองรับ verified 22 รุ่น ตรวจอัตโนมัติล่าสุด 09:03:39 น. เวลาไทย source complete และ production OK มี pending 6 รายการจาก 4 ประกาศ สบน. คงรอตรวจโดยไม่มีหลักฐานยืนยันการเปลี่ยนแปลงครบ Owner รายงาน Safari ผ่าน และ LINE คิดว่าผ่าน ยังไม่ยืนยันการกรอก Yield บน LINE
+
+# NEXT_ACTION
+
+ตรวจรายละเอียดและจัดการ pending ด้วยหลักฐานเท่านั้น ตรวจผลกรอก Yield บน LINE และทบทวนระบบแจ้งเตือนการหยุดทำงานของ scheduler ก่อนประกาศ V4 สมบูรณ์ ระบบสมาชิกพักไว้ตาม Owner
