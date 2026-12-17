@@ -843,24 +843,7 @@
   "lastSchedulerRun": "2026-12-17T14:40:22.706Z",
   "lastDeepCheck": "2026-12-17T17:08:58.751Z",
   "failureStreak": 0,
-  "outbox": {
-    "b2ebb00f9eb82f8506a82d7a": {
-      "id": "b2ebb00f9eb82f8506a82d7a",
-      "kind": "review needed",
-      "summary": "Changed official announcement requires matching source evidence and review",
-      "sources": [
-        "https://www.pdmo.go.th/th/press-conference/4009"
-      ]
-    },
-    "abc9bca0d72ceabe0fe6a84e": {
-      "id": "abc9bca0d72ceabe0fe6a84e",
-      "kind": "review needed",
-      "summary": "Changed official announcement requires matching source evidence and review",
-      "sources": [
-        "https://www.pdmo.go.th/th/press-conference/3988"
-      ]
-    }
-  },
+  "outbox": {},
   "revisionHistory": [],
   "lastBackupClockRun": {
     "runId": "50121232392",
