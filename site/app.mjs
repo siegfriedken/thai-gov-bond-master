@@ -1,5 +1,6 @@
 import { addMonths, calculateScenarios, cutoffState, day, following, iso, schedule } from './engine.mjs';
 import { hasFreshScheduledCheck, validateCatalog } from './catalog.mjs';
+import { bangkokToday, validateMarket, marketReference, historicalMoves, exitYield, valueExit } from './market.mjs';
 
 const el = id => document.getElementById(id);
 const formatter = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -29,6 +30,7 @@ const channels = {
 let catalog, bond, allResults = [], resultIndex = 0, calculated = false, beforeRedeem = '';
 let referenceKey = '';
 let referenceNet = null;
+let marketData = null, marketSource = 'loading', marketKey = '', simulatedYield = null, benchmarkYield = null;
 const setText = (id, value) => { el(id).textContent = value; };
 const show = (id, visible) => { el(id).hidden = !visible; };
 const checkedRadio = (name) => document.querySelector('input[name="' + name + '"]:checked')?.value || '';
@@ -247,7 +249,10 @@ function compareYields() {
   }
   const payouts = rates.map(rate => rate === null ? null : rows.map(result => Math.round(result.netAtYield(rate) * 100)));
   payouts.forEach((values, index) => {
-    if (values) estimates.append(item('เงินขายสุทธิประมาณการ · เจ้า ' + (index + 1), formattedRange(values, cents => money(cents / 100))));
+    if(values) {
+      estimates.append(item('เงินขายสุทธิประมาณการ · เจ้า ' + (index + 1), formattedRange(values, cents => money(cents / 100))));
+      if(benchmarkYield!==null) estimates.append(item('ส่วนต่าง Yield รวมจากอ้างอิง · เจ้า '+(index+1),bpText((rates[index]-benchmarkYield)*100)));
+    }
   });
   show('ref-yield-estimates', true);
   if (payouts.some(values => values === null)) return '';
@@ -284,7 +289,7 @@ function compareQuotes() {
   const byYield = el('ref-mode').value === 'yield';
   const usable = !!allResults.length && !allResults[0].result.redemption;
   setText('ref-help', byYield ?
-    'ใช้ Yield ฝั่งธนาคารรับซื้อ สำหรับรุ่น เงินต้น และวันรับเงินเดียวกัน Yield ต่ำกว่ามักได้ราคาขายสูงกว่า เงินสุทธิเป็นประมาณการตามการตั้งค่าภาษีและค่าธรรมเนียมของเครื่องคำนวณ' :
+    'กรอก Yield ฝั่งรับซื้อสำหรับรุ่น เงินต้น และวันรับเงินเดียวกัน ไม่บวก Mark-up ซ้ำในราคาที่ได้รับ ส่วนต่างจากอ้างอิงคือส่วนต่างรวม ไม่ใช่กำไรของ Dealer ที่ยืนยันแล้ว' :
     'ขอยอดเงินขายสุทธิหลังหักภาษีและค่าธรรมเนียม สำหรับรุ่น เงินต้น และวันรับเงินเดียวกัน ดอกเบี้ยที่จ่ายแยกภายหลังให้เทียบต่างหาก');
   show('ref-mode-wrap', usable);
   show('ref-help', usable);
@@ -294,6 +299,122 @@ function compareQuotes() {
   const message = !usable ? '' : byYield ? compareYields() : compareNetQuotes();
   setText('ref-comparison', message);
   show('ref-comparison', !!message);
+}
+
+const bpText = v => (v>0?'+':'')+new Intl.NumberFormat('th-TH',{maximumFractionDigits:1}).format(v)+' bp';
+const cashRange = values => formattedRange(values, n => new Intl.NumberFormat('th-TH',{maximumFractionDigits:0}).format(n)+' บ.');
+function modelCard(label, model, shift, stress=false) {
+  const card=document.createElement('article');
+  card.className='market-card'+(stress?' stress':'');
+  const title=document.createElement('h4');
+  title.textContent=label;
+  const facts=document.createElement('dl');
+  facts.append(item('Yield ตอนขาย',percent(model.yieldPct)),item('Yield ตลาดเปลี่ยน',bpText(shift)),
+    item('เงินขายสุทธิ',cashRange(model.net)),item('เงินรับรวมสุทธิ',cashRange(model.total)),item('กำไร/ขาดทุน',cashRange(model.profit)));
+  card.append(title,facts);
+  return card;
+}
+
+function renderMarket() {
+  if(el('ref-panel').hidden) return;
+  const input=val(), today=bangkokToday(), saleDay=day(input.sell);
+  const known=bond?.status==='verified';
+  for(const id of ['market-valuation','market-scenarios','market-markup-detail','market-error','market-warning']) show(id,false);
+  simulatedYield=null; referenceNet=null; benchmarkYield=null;
+  el('market-facts').replaceChildren();
+  show('market-model',known && !input.redeem && input.sell!==bond.maturity);
+  if(!known || input.redeem || input.sell===bond?.maturity) {
+    setText('market-status',known?'ถือจนครบกำหนด ไม่ต้องประเมินราคารับซื้อ':'เลือกรุ่นและระบุข้อมูลการลงทุนก่อน');return;
+  }
+  const key=JSON.stringify([bond.symbol,input.sell]);
+  if(marketKey && marketKey!==key) el('market-manual').value='';
+  marketKey=key;
+  const residual=(day(bond.maturity)-saleDay)/365.25;
+  if(!Number.isFinite(residual)||residual<=0){setText('market-status','กรุณาระบุวันขายก่อนครบกำหนดในแท็บคำนวณ');return;}
+  const ref=marketReference(marketData,residual,today);
+  const manualText=el('market-manual').value.trim();
+  const manual=manualText?number('market-manual'):null;
+  const sourceYield=manual??ref?.yieldPct;
+  const warn=[];
+  if(marketSource==='loading') setText('market-status','กำลังโหลดข้อมูลผลประมูล…');
+  else if(ref) {
+    setText('market-status','ราคาอ้างอิงจากผลประมูลล่าสุดที่อายุใกล้เคียง · ไม่ใช่ราคารับซื้อ');
+    el('market-facts').append(item('อายุคงเหลือของรุ่น ณ วันขาย',formatter.format(residual)+' ปี'),
+      item('พันธบัตรอ้างอิง',ref.symbol+' · '+formatter.format(ref.remaining)+' ปี'),
+      item('Yield เฉลี่ยที่ประมูลได้',formatter.format(ref.yieldPct)+'%'),
+      item('วันที่ประมูล',dateText(ref.auction)+' · '+ref.ageDays+' วันก่อน'));
+    if(ref.ageDays>7) warn.push('ข้อมูลประมูลมีอายุ '+ref.ageDays+' วัน ไม่ใช่ Yield ตลาดล่าสุด');
+  } else {
+    setText('market-status','ยังไม่พบผลประมูลที่อายุใกล้เคียงและไม่เกิน 45 วัน');
+    warn.push('ไม่มี Benchmark ที่ใช้ได้: เปิดการตั้งค่าเพิ่มเติมเพื่อระบุ Yield อ้างอิงเอง ไม่สร้างราคาอัตโนมัติ');
+  }
+  if(marketData?.status==='unavailable'||['snapshot','saved'].includes(marketSource)||
+    (marketData && Date.now()-Date.parse(marketData.lastSuccessfulCheck)>3*86400000)) warn.push('ใช้ข้อมูลตรวจสอบครั้งล่าสุด อาจไม่เป็นปัจจุบัน');
+  if(marketData) warn.push('ตรวจไฟล์ ธปท. '+checkText.format(Date.parse(marketData.lastSuccessfulCheck))+' น.');
+  if(day(today)<day(bond.firstSale)) warn.push('ยังขายไม่ได้ · วันแรกตามเงื่อนไข '+dateText(bond.firstSale)+' (ต้องเป็นวันทำการ)');
+  if(saleDay<day(today)) warn.push('วันที่ขายเป็นวันในอดีต · Benchmark ปัจจุบันใช้จำลองย้อนหลังเท่านั้น');
+  if(manualText) warn.push('ขณะนี้ใช้ Yield อ้างอิงที่คุณกรอกเอง');
+  setText('market-warning',warn.join('\n'));
+  show('market-warning',warn.length>0);
+  if(sourceYield===undefined||sourceYield===null) return;
+  try {
+    const dealerBp=number('dealer-markup'), liquidityBp=number('market-liquidity');
+    const make=(marketShiftBp=0,markup=dealerBp)=>valueExit(bond,catalog.holidays,input,
+      exitYield({referenceYield:sourceYield,marketShiftBp,liquidityBp,dealerBp:markup}));
+    const base=make();
+    simulatedYield=base.yieldPct; benchmarkYield=sourceYield;
+    referenceNet=Math.round(base.net[0]*100)===Math.round(base.net[1]*100)?Math.round(base.net[0]*100):null;
+    setText('market-total',cashRange(base.total));
+    const noDealer=make(0,0);
+    // Compare paired entitlement outcomes, not independent min/max values.
+    const costs=base.rows.map((row,i)=>noDealer.rows[i].net-row.net);
+    const before=base.rows.map(row=>row.couponBefore), after=base.rows.map(row=>row.couponAfter);
+    el('market-base').replaceChildren(item('เงินขายสุทธิ',cashRange(base.net)),
+      item('ดอกเบี้ยก่อน/ถึงวันขาย',cashRange(before)),item('ดอกเบี้ยรับหลังขาย',cashRange(after)),
+      item('กำไร/ขาดทุนรวม',cashRange(base.profit)),item('Yield อ้างอิง',percent(sourceYield)),
+      item('ส่วนต่างสภาพคล่องสมมติ',bpText(liquidityBp)),item('Dealer mark-up สมมติ',bpText(dealerBp)),
+      item('Yield รับซื้อจำลอง',percent(base.yieldPct)),
+      item('เงินขายสุทธิที่ลดลงจาก Dealer mark-up',cashRange(costs)),
+      item('Yield ขายคุ้มทุน',formattedRange(base.breakeven,percent)));
+    show('market-valuation',true);
+    const historical=!manualText&&ref ? historicalMoves(marketData,residual,today,input.sell):null;
+    let lower=-25, upper=25;
+    if(historical) {
+      lower=Math.min(historical.lowBp,0); upper=Math.max(historical.highBp,0);
+      setText('market-history','การเปลี่ยน Yield ผลประมูลในอดีต '+historical.months+' เดือน · '+historical.count+' คู่ข้อมูลรายเดือน · P10/P90 '+bpText(historical.lowBp)+' / '+bpText(historical.highBp)+' (ไม่ใช่ความน่าจะเป็นหรือราคาที่รับประกัน)');
+    } else setText('market-history','ข้อมูลย้อนหลังไม่พอสำหรับช่วงถือที่เลือก · จำลองตลาด ±25 bp เท่านั้น และทดสอบ +100 bp');
+    if(saleDay<=day(today)) {
+      lower=-25;upper=25;
+      setText('market-history','จำลองความไวของราคา ±25 bp และ +100 bp ไม่ใช่การพยากรณ์');
+    }
+    const down=make(lower),up=make(upper),stressBp=Math.max(100,upper),stress=make(stressBp);
+    el('market-cards').replaceChildren(modelCard('Yield ตลาดลดลง',down,lower),
+      modelCard('Yield ตลาดเพิ่มขึ้น',up,upper),modelCard('ทดสอบตลาดแย่ลงมาก',stress,stressBp,true));
+    show('market-scenarios',true);
+    el('market-markup-grid').replaceChildren(...[0,25,50,75,100].map(bp=>{
+      const scenario=make(0,bp),d=document.createElement('dl');
+      d.append(item('Mark-up '+bpText(bp)+' · Yield '+percent(scenario.yieldPct),cashRange(scenario.net)));
+      return d;
+    }));
+    show('market-markup-detail',true);
+  } catch(error) {
+    setText('market-error',error.message);show('market-error',true);
+  }
+}
+
+async function refreshMarketView(fresh=false) {
+  el('market-reload').disabled=true;
+  const [live,snapshot]=await Promise.allSettled([
+    fetchJson(UPDATE_ROOT+'/market.json',fresh).then(validateMarket),
+    fetchJson('/market.json',fresh).then(validateMarket)
+  ]);
+  const choices=[live,snapshot].map((entry,i)=>entry.status==='fulfilled'?{data:entry.value,source:i===0?'worker':'snapshot'}:null).filter(Boolean);
+  if(marketData) choices.push({data:marketData,source:'saved'});
+  choices.sort((a,b)=>Date.parse(b.data.lastSuccessfulCheck)-Date.parse(a.data.lastSuccessfulCheck)||
+    Date.parse(b.data.checkedAt)-Date.parse(a.data.checkedAt));
+  if(choices[0]) {marketData=choices[0].data;marketSource=choices[0].source;}
+  else marketSource='unavailable';
+  el('market-reload').disabled=false;renderMarket();compareQuotes();
 }
 
 function updateReference() {
@@ -306,8 +427,7 @@ function updateReference() {
   const sale = rows[0];
   const usable = !!sale && !sale.redemption;
   const sameFace = usable && rows.every(result => Math.abs(result.face - sale.face) < 0.005);
-  const netEstimates = rows.map(result => Math.round(result.net * 100));
-  referenceNet = sameFace && netEstimates.every(amount => amount === netEstimates[0]) ? netEstimates[0] : null;
+  referenceNet = null;
   const key = usable ? JSON.stringify([bond.symbol, saleDate, sameFace ? sale.face.toFixed(2) : null]) : '';
   if (key !== referenceKey) {
     const fields = [...quoteFields, ...yieldFields];
@@ -317,8 +437,8 @@ function updateReference() {
   }
   setText('ref-context', known ? bond.symbol + ' · ' + (saleDate ? 'วันรับเงิน ' + dateText(saleDate) : 'ยังไม่ได้เลือกวันขาย') : 'เลือกรุ่นพันธบัตรในแท็บคำนวณเงินขาย');
   setText('ref-channel', !known ? '' : wallet ? 'เช็กราคารับซื้อของรุ่นนี้ในวอลเล็ต สบม. ในแอปเป๋าตัง' :
-    'ขอราคาที่รับซื้อรุ่นนี้จากธนาคารหรือโบรกเกอร์ที่ดูแลพันธบัตรของคุณ');
-  show('ref-board', known && !wallet);
+    bond?.channel==='broker'?'ตรวจราคา Bid และวงเงินซื้อของรุ่นนี้ใน Streaming หรือสอบถามโบรกเกอร์':'ขอราคารับซื้อรุ่นนี้จากธนาคารที่ดูแลพันธบัตรของคุณ');
+  show('ref-board', known && bond.channel==='bank');
   if (!usable || !sameFace) {
     estimate.textContent = sale?.redemption ? 'รายการนี้เป็นการถือจนครบกำหนด' : usable ?
       'เลือกสิทธิรับดอกเบี้ยตอนซื้อในแท็บคำนวณ หากต้องการเทียบกับประมาณการสำหรับเงินต้นจำนวนเดียวกัน' :
@@ -326,10 +446,10 @@ function updateReference() {
   } else {
     const facts = document.createElement('dl');
     facts.append(item('เงินต้นที่ใช้เทียบ', money(sale.face)),
-      item('ราคาประเมินรวมดอกเบี้ย ต่อเงินต้น 100 บาท', formattedRange(rows.map(result => result.exit.dirty), n => formatter.format(n))),
-      item('เงินขายสุทธิที่ประเมิน', formattedRange(rows.map(result => result.net), money)));
+      item('วันที่รับเงิน', dateText(saleDate)));
     estimate.replaceChildren(facts);
   }
+  renderMarket();
   compareQuotes();
 }
 
@@ -340,6 +460,7 @@ function selectTab(active) {
     show(panel, active === tab);
   }
   if (active === 'ref-tab' && bond?.status === 'verified') draw(false);
+  if (active === 'ref-tab' && marketSource === 'loading') refreshMarketView();
   updateReference();
 }
 
@@ -508,7 +629,10 @@ async function refreshCatalog(fresh = false) {
   document.documentElement.dataset.catalogSource = current?.source ?? 'saved';
 }
 
-el('catalog-refresh').onclick = () => refreshCatalog(true);
+el('catalog-refresh').onclick = () => { refreshCatalog(true); refreshMarketView(true); };
+el('market-reload').onclick=()=>refreshMarketView(true);
+for(const id of ['dealer-markup','market-liquidity','market-manual']) el(id).oninput=()=>{renderMarket();compareQuotes();};
+el('market-use').onclick=()=>{if(simulatedYield===null)return;el('yield').value=simulatedYield.toFixed(4);selectTab('calc-tab');draw(false);};
 
 for (const id of ['calc-tab', 'ref-tab']) {
   el(id).onclick = () => selectTab(id);
