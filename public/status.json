@@ -3,40 +3,40 @@
   "intervalMinutes": 5,
   "scheduled": true,
   "lastSchedulerRun": "2026-12-18T18:45:10.085Z",
-  "lastChecked": "2026-12-18T21:53:48.505Z",
+  "lastChecked": "2026-12-18T21:58:51.875Z",
   "lastSuccessfulCheck": "2026-12-18T21:53:48.505Z",
   "lastSuccessfulScheduledCheck": "2026-12-18T18:45:10.085Z",
   "lastBackupClockRun": {
-    "runId": "50396133744",
-    "ticket": "7b77698d-1ccc-455b-9aa5-0710a491e5f1",
-    "checkedAt": "2026-12-18T21:53:48.505Z"
+    "runId": "50396930920",
+    "ticket": "7d900f6b-191d-4e82-9f47-3d04d6faa234",
+    "checkedAt": "2026-12-18T21:58:51.875Z"
   },
   "lastSuccessfulBackupClockCheck": "2026-12-18T21:53:48.505Z",
   "publishedRevision": 2,
-  "sourceStatus": "complete",
+  "sourceStatus": "partial",
   "productionOK": true,
   "pending": 6,
-  "failures": 0,
+  "failures": 1,
   "sources": {
     "https://www.pdmo.go.th/th/press-conference": {
-      "status": "ok",
-      "hash": "831d56b15ad8432bceed7f339a104329bbd30d4843cfe5870e6eea354ecd9862",
-      "lastChecked": "2026-12-18T21:53:44.643Z"
+      "status": "unavailable",
+      "lastChecked": "2026-12-18T21:58:51.863Z",
+      "reason": "The operation was aborted due to timeout"
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "status": "ok",
       "hash": "a90d73be7c5bd140724994f443298aa2e2fd6f9ff1a37510a317813053220ada",
-      "lastChecked": "2026-12-18T21:53:40.785Z"
+      "lastChecked": "2026-12-18T21:58:39.276Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/Debt-Securities-Sales-to-Individuals.html": {
       "status": "ok",
       "hash": "5d7005e9d3ce05cd7f733360614b6e26f952549f52f8ed5ed9e4d7099c688edd",
-      "lastChecked": "2026-12-18T21:53:41.026Z"
+      "lastChecked": "2026-12-18T21:58:39.574Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html": {
       "status": "ok",
       "hash": "ef97babdc049a193690806b93a1de8d99957ec91705a14726ab1889ec853ccdd",
-      "lastChecked": "2026-12-18T21:53:41.062Z"
+      "lastChecked": "2026-12-18T21:58:39.666Z"
     },
     "https://ibondx.thaibma.or.th/EN/Shared/Term.aspx": {
       "status": "excluded",
