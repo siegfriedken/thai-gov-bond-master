@@ -3,40 +3,40 @@
   "intervalMinutes": 5,
   "scheduled": true,
   "lastSchedulerRun": "2026-12-18T01:50:00.303Z",
-  "lastChecked": "2026-12-18T01:53:41.201Z",
+  "lastChecked": "2026-12-18T01:58:49.815Z",
   "lastSuccessfulCheck": "2026-12-18T01:53:41.201Z",
   "lastSuccessfulScheduledCheck": "2026-12-17T22:53:08.670Z",
   "lastBackupClockRun": {
-    "runId": "50204872811",
-    "ticket": "90a5a6b8-9c9a-4f9f-970d-7570a12a6e86",
-    "checkedAt": "2026-12-18T01:53:41.201Z"
+    "runId": "50205518569",
+    "ticket": "043dfc3f-fc8a-4009-be05-c682e83c7d17",
+    "checkedAt": "2026-12-18T01:58:49.815Z"
   },
   "lastSuccessfulBackupClockCheck": "2026-12-18T01:53:41.201Z",
   "publishedRevision": 2,
-  "sourceStatus": "complete",
+  "sourceStatus": "partial",
   "productionOK": true,
   "pending": 6,
-  "failures": 0,
+  "failures": 1,
   "sources": {
     "https://www.pdmo.go.th/th/press-conference": {
-      "status": "ok",
-      "hash": "f76423d982a01defab41bcb1dcccd3b4353058b4489fa6c77d2bb69c25785aad",
-      "lastChecked": "2026-12-18T01:53:36.575Z"
+      "status": "unavailable",
+      "lastChecked": "2026-12-18T01:58:49.804Z",
+      "reason": "The operation was aborted due to timeout"
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "status": "ok",
-      "hash": "a90d73be7c5bd140724994f443298aa2e2fd6f9ff1a37510a317813053220ada",
-      "lastChecked": "2026-12-18T01:53:32.662Z"
+      "hash": "620272f6aa387c18fe5d9f28455cfc429787a3cec8984dcb61b3a27188aca729",
+      "lastChecked": "2026-12-18T01:58:37.580Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/Debt-Securities-Sales-to-Individuals.html": {
       "status": "ok",
-      "hash": "68567dc3405e8ac0565b0b962d20a90e16fd382b7288c5168464016845ce5f8b",
-      "lastChecked": "2026-12-18T01:53:32.846Z"
+      "hash": "a89107dfd55f1f2325ec01524c1cd4157ddb72d19ad94cb1ee246071e99a8be8",
+      "lastChecked": "2026-12-18T01:58:38.694Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html": {
       "status": "ok",
-      "hash": "4069514ea67cc1f3c714ecb5d4f85919bda6f7645bfe567170bb120beb2d4dde",
-      "lastChecked": "2026-12-18T01:53:32.872Z"
+      "hash": "45f54435c47c545a9e7241ae86a19bcd2455ea9e9e8fc23d717aac862f0ef9d0",
+      "lastChecked": "2026-12-18T01:58:38.627Z"
     },
     "https://ibondx.thaibma.or.th/EN/Shared/Term.aspx": {
       "status": "excluded",
