@@ -624,24 +624,24 @@
   },
   "checks": {
     "https://www.pdmo.go.th/th/press-conference": {
-      "status": "ok",
-      "hash": "b4f320ec12b33fbd9f37a697c016ac661272a0e7cc0a8dc6c230a3975a6e190c",
-      "lastChecked": "2026-12-19T09:13:32.154Z"
+      "status": "unavailable",
+      "lastChecked": "2026-12-19T09:18:45.766Z",
+      "reason": "The operation was aborted due to timeout"
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "status": "ok",
       "hash": "a90d73be7c5bd140724994f443298aa2e2fd6f9ff1a37510a317813053220ada",
-      "lastChecked": "2026-12-19T09:13:28.125Z"
+      "lastChecked": "2026-12-19T09:18:38.882Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/Debt-Securities-Sales-to-Individuals.html": {
       "status": "ok",
       "hash": "5a19156426928c5f22414a0d0ab48d1fa18966f63730a57648f9b3cac4adf236",
-      "lastChecked": "2026-12-19T09:13:29.234Z"
+      "lastChecked": "2026-12-19T09:18:39.646Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html": {
       "status": "ok",
-      "hash": "e3e4ceff90a76276bf05fea8be1631a1e9ce735769b31726b270e4c224d5b5d5",
-      "lastChecked": "2026-12-19T09:13:28.583Z"
+      "hash": "945f971248725d646a26c003ea74daf689ae65e8367d0382f8fae5a3649e8338",
+      "lastChecked": "2026-12-19T09:18:39.138Z"
     },
     "https://ibondx.thaibma.or.th/EN/Shared/Term.aspx": {
       "status": "excluded",
@@ -840,17 +840,26 @@
       "eventKey": "027c2103a11aa7d203c376fe"
     }
   },
-  "lastChecked": "2026-12-19T09:13:59.827Z",
+  "lastChecked": "2026-12-19T09:18:45.775Z",
   "lastSuccessfulCheck": "2026-12-19T09:03:37.066Z",
   "lastSchedulerRun": "2026-12-19T06:45:27.555Z",
   "lastDeepCheck": "2026-12-19T09:13:59.827Z",
-  "failureStreak": 2,
-  "outbox": {},
+  "failureStreak": 3,
+  "outbox": {
+    "source-failure-1020191bdee6": {
+      "id": "source-failure-1020191bdee6",
+      "kind": "consecutive check failures",
+      "summary": "Official sources or production catalog failed three consecutive checks.",
+      "sources": [
+        "https://www.pdmo.go.th/th/press-conference"
+      ]
+    }
+  },
   "revisionHistory": [],
   "lastBackupClockRun": {
-    "runId": "50469435059",
-    "ticket": "3cbf4a6d-80c1-4637-8cac-3ddd5a169e33",
-    "checkedAt": "2026-12-19T09:13:59.827Z"
+    "runId": "50469905826",
+    "ticket": "275c4991-3565-4abc-97de-f37b13b218b6",
+    "checkedAt": "2026-12-19T09:18:45.775Z"
   },
   "lastSuccessfulBackupClockCheck": "2026-12-19T09:03:37.066Z",
   "lastSuccessfulScheduledCheck": "2026-12-19T06:45:27.555Z",
