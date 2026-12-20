@@ -845,32 +845,7 @@
   "lastSchedulerRun": "2026-12-20T17:48:14.690Z",
   "lastDeepCheck": "2026-12-20T18:38:47.393Z",
   "failureStreak": 0,
-  "outbox": {
-    "scheduler-delay-096db4cc9582": {
-      "id": "scheduler-delay-096db4cc9582",
-      "kind": "scheduler delay",
-      "summary": "GitHub schedule has not completed a successful check for at least one hour. The fallback clock has invoked the worker; check the workflow history.",
-      "sources": [
-        "https://github.com/siegfriedken/thai-gov-bond-master/actions/workflows/bond-master.yml"
-      ]
-    },
-    "8b24d0d4d10d8ea5a6133d95": {
-      "id": "8b24d0d4d10d8ea5a6133d95",
-      "kind": "review needed",
-      "summary": "Changed official announcement requires matching source evidence and review",
-      "sources": [
-        "https://www.pdmo.go.th/th/press-conference/4009"
-      ]
-    },
-    "abc9bca0d72ceabe0fe6a84e": {
-      "id": "abc9bca0d72ceabe0fe6a84e",
-      "kind": "review needed",
-      "summary": "Changed official announcement requires matching source evidence and review",
-      "sources": [
-        "https://www.pdmo.go.th/th/press-conference/3988"
-      ]
-    }
-  },
+  "outbox": {},
   "revisionHistory": [],
   "lastBackupClockRun": {
     "runId": "50665382388",
