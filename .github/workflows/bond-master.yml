@@ -32,6 +32,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        # Delayed triggers refer to an older SHA. After the concurrency lock is acquired,
+        # read the latest main state instead of replaying an obsolete state transaction.
+        with:
+          ref: refs/heads/main
       - name: Set up workbook reader
         run: |
           python3 -m venv "$RUNNER_TEMP/bond-python"
