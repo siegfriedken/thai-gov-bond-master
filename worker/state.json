@@ -845,16 +845,7 @@
   "lastSchedulerRun": "2026-12-21T19:58:40.921Z",
   "lastDeepCheck": "2026-12-21T20:38:55.344Z",
   "failureStreak": 0,
-  "outbox": {
-    "scheduler-delay-fec9500d6336": {
-      "id": "scheduler-delay-fec9500d6336",
-      "kind": "scheduler delay",
-      "summary": "GitHub schedule has not completed a successful check for at least one hour. The fallback clock has invoked the worker; check the workflow history.",
-      "sources": [
-        "https://github.com/siegfriedken/thai-gov-bond-master/actions/workflows/bond-master.yml"
-      ]
-    }
-  },
+  "outbox": {},
   "revisionHistory": [],
   "lastBackupClockRun": {
     "runId": "50897540618",
