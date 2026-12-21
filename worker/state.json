@@ -845,16 +845,7 @@
   "lastSchedulerRun": "2026-12-21T03:18:34.942Z",
   "lastDeepCheck": "2026-12-21T03:51:27.207Z",
   "failureStreak": 3,
-  "outbox": {
-    "source-failure-be1f5d0c2aeb": {
-      "id": "source-failure-be1f5d0c2aeb",
-      "kind": "consecutive check failures",
-      "summary": "Official sources or production catalog failed three consecutive checks.",
-      "sources": [
-        "https://thai-gov-bond-master-siegfriedken-4066.vercel.app/bonds.json"
-      ]
-    }
-  },
+  "outbox": {},
   "revisionHistory": [],
   "lastBackupClockRun": {
     "runId": "50725309878",
