@@ -175,3 +175,15 @@ footer span { margin-left: 6px; }
   #calculator > .fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   #calculator input[type=date] { padding:10px 8px; font-size:.95rem; }
 }
+
+/* Mark summary: current assumption and dated historical illustration are visually distinct. */
+.mark-card { border:1px solid #b8cdbd; border-radius:14px; padding:14px; margin:12px 0; background:#edf5ec; }
+.mark-card[data-state=historical-preview] { background:#fff8e4; border-color:#c9b67c; }
+.mark-card[data-state=empty] { background:#f6f7f3; }
+.mark-title { font-size:.92rem; font-weight:700; margin:0; }
+.mark-result { font-size:clamp(1.8rem,8vw,2.45rem); font-weight:800; font-variant-numeric:tabular-nums; line-height:1.2; margin:8px 0; color:var(--green); }
+.mark-card[data-state=historical-preview] .mark-result { color:#79531c; }
+.mark-card .caption { margin:5px 0; overflow-wrap:anywhere; }
+.mark-card dl { margin:9px 0; }
+.mark-card .secondary { width:100%; margin-top:7px; }
+.mark-card .text-button { min-height:44px; padding-left:0; }

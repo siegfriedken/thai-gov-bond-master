@@ -327,6 +327,14 @@ function renderMarket() {
   const known=bond?.status==='verified';
   for(const id of ['market-valuation','market-scenarios','market-markup-detail','market-error','market-warning','market-use','markup-impact','market-rights']) show(id,false);
   el('market-tech').replaceChildren();
+  setText('market-mark-title','Yield ที่ใช้ Mark (จำลอง)');
+  setText('market-mark-value','—');
+  setText('market-mark-source','ยังไม่มี Yield ที่ใช้ตีราคา');
+  setText('market-mark-check','');
+  show('market-mark-values',false);
+  show('market-mark-historical',false);
+  show('market-mark-manual',false);
+  el('market-mark-card').dataset.state='empty';
   simulatedYield=null; referenceNet=null; benchmarkYield=null;
   el('market-facts').replaceChildren();
   setText('market-checked','');
@@ -364,7 +372,11 @@ function renderMarket() {
   }
   const sourceUnavailable=marketData?.status==='unavailable'||['snapshot','saved','unavailable'].includes(marketSource)||
     (marketData && Date.now()-Date.parse(marketData.lastSuccessfulCheck)>3*86400000);
-  if(marketData) setText('market-checked','ตรวจไฟล์ผลประมูล ธปท. ล่าสุด '+checkText.format(Date.parse(marketData.lastSuccessfulCheck))+' น. (ไม่ใช่วันที่ราคา)');
+  if(marketData) {
+    const checked='ตรวจไฟล์ประมูลล่าสุด '+checkText.format(Date.parse(marketData.lastSuccessfulCheck))+' น. (ไม่ใช่วันที่ราคา)';
+    setText('market-checked',checked);
+    setText('market-mark-check',checked);
+  }
   if(manualMode){
     try {
       sourceDate=marketInputDate(el('market-date').value,today);
@@ -398,14 +410,37 @@ function renderMarket() {
   if(saleDay<day(today)) warn.push('วันที่ขายเป็นวันในอดีต · Benchmark ปัจจุบันใช้จำลองย้อนหลังเท่านั้น');
   setText('market-warning',warn.join('\n'));
   show('market-warning',warn.length>0);
-  if(sourceError){setText('market-error',sourceError);show('market-error',true);return;}
+  if(sourceError){setText('market-mark-source','ข้อมูล Yield ไม่ถูกต้อง');setText('market-error',sourceError);show('market-error',true);return;}
   const dealerBp=number('dealer-markup'), liquidityBp=number('market-liquidity');
   const validMarkup=Number.isFinite(dealerBp)&&dealerBp>=0&&dealerBp<=500;
   el('dealer-markup').setAttribute('aria-invalid', String(!validMarkup));
   setText('markup-value',validMarkup?'= '+precisePercent(dealerBp/100):'0–500 bp');
   for(const button of document.querySelectorAll('[data-markup]')) button.setAttribute('aria-pressed',String(validMarkup&&Number(button.dataset.markup)===dealerBp));
   if(!validMarkup){setText('market-error','กรอกส่วนต่าง 0–500 bp เช่น 50 หรือ 37.5');show('market-error',true);return;}
-  if(sourceYield===undefined||sourceYield===null) return;
+  // The historical illustration is never assigned to the active valuation until opted in.
+  const hasSource=sourceYield!==undefined&&sourceYield!==null;
+  const oldExample=!hasSource&&method==='auto'&&auctionYield(ref,true)!==null;
+  const basis=hasSource?sourceYield:oldExample?ref.yieldPct:null;
+  if(!hasSource&&!manualMode)show('market-mark-manual',true);
+  if(oldExample)show('market-mark-historical',true);
+  if(basis===null) {
+    setText('market-mark-source',manualMode?'กรอก Yield ที่ต้องการใช้ก่อน':'ยังไม่มีผลประมูลเทียบเคียงที่ใช้ได้ · กรอก Yield ตลาดเอง');
+    return;
+  }
+  let mark;
+  try { mark=exitYield({referenceYield:basis,liquidityBp,dealerBp}); }
+  catch(error){setText('market-mark-source','ตรวจสอบส่วนต่างราคา');setText('market-error',error.message);show('market-error',true);return;}
+  el('market-mark-card').dataset.state=oldExample?'historical-preview':manualMode?'manual':'auction';
+  setText('market-mark-title',oldExample?'ตัวอย่าง Yield จากผลประมูลเก่า (ยังไม่ใช้คำนวณ)':'Yield ที่ใช้ Mark (จำลอง)');
+  setText('market-mark-value',precisePercent(mark));
+  setText('market-mark-reference',precisePercent(basis));
+  setText('market-mark-dealer',bpText(dealerBp));
+  setText('market-mark-liquidity',bpText(liquidityBp));
+  show('market-mark-liquidity-row',liquidityBp!==0);
+  show('market-mark-values',true);
+  const dated=sourceDate?' · '+dateText(sourceDate.date)+' · '+sourceDate.ageDays+' วันก่อน':' · ไม่ระบุวันที่';
+  setText('market-mark-source',(manualMode?sourceLabel:'ผลประมูล ธปท. '+ref.symbol)+dated+' · ไม่ใช่ราคาที่ผู้รับซื้อยืนยัน');
+  if(oldExample||!hasSource)return;
   try {
     const make=(marketShiftBp=0,markup=dealerBp)=>valueExit(bond,catalog.holidays,input,
       exitYield({referenceYield:sourceYield,marketShiftBp,liquidityBp,dealerBp:markup}));
@@ -700,6 +735,8 @@ async function refreshCatalog(fresh = false) {
 el('catalog-refresh').onclick = () => { refreshCatalog(true); refreshMarketView(true); };
 el('market-reload').onclick=()=>refreshMarketView(true);
 el('market-method').onchange=()=>{renderMarket();compareQuotes();};
+el('market-mark-historical').onclick=()=>{el('market-method').value='historical';renderMarket();compareQuotes();};
+el('market-mark-manual').onclick=()=>{el('market-method').value='manual';renderMarket();compareQuotes();el('market-manual').focus();};
 for(const id of ['dealer-markup','market-liquidity','market-manual','market-low-years','market-low-yield','market-high-years','market-high-yield','market-date']) el(id).oninput=()=>{renderMarket();compareQuotes();};
 for(const button of document.querySelectorAll('[data-markup]')) button.onclick=()=>{el('dealer-markup').value=button.dataset.markup;renderMarket();compareQuotes();};
 el('market-use').onclick=()=>{if(simulatedYield===null)return;el('yield').value=String(simulatedYield);yieldOrigin='simulated';calculated=true;selectTab('calc-tab');el('advanced').open=true;el('result-heading').focus();};
