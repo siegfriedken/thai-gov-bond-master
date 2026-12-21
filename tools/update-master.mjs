@@ -8,8 +8,8 @@ import { day, iso, schedule } from '../site/engine.mjs';
 import { discovery, fingerprint, sourceReader } from './discover.mjs';
 import { refreshMarket } from './update-market.mjs';
 
-const CATALOG_URL = 'https://thai-gov-bond-master-siegfriedken-4066.vercel.app/bonds.json';
-const SITE_URL = 'https://thai-gov-bond-calculator-siegfriedken-4066.vercel.app';
+import { checkProduction, CATALOG_URL } from './production-health.mjs';
+import { recordSoak } from './soak-v43.mjs';
 const ROOT = new URL('../', import.meta.url);
 const toFile = path => fileURLToPath(new URL(path, ROOT));
 const RULES = ['series', 'isin', 'coupon schedule', 'issue and maturity', 'payments',
@@ -189,7 +189,7 @@ export function reconcile(previous, oldState, report, options = {}) {
       fields: ['XI', 'payment schedule'], sources: [problem.url] }, now);
   }
 
-  const mayPublish = !state.paused && options.productionOK && report.status === 'complete' && !options.errors?.length;
+  const mayPublish = !state.paused && !options.holdPublication && options.productionOK && report.status === 'complete' && !options.errors?.length;
   const events = options.events ?? [];
   const grouped = new Map();
   for (const event of events) {
@@ -300,16 +300,6 @@ async function writeJson(path, record) {
   await writeFile(pathToWrite + '.pending', JSON.stringify(record, null, 2) + '\n');
   await rename(pathToWrite + '.pending', pathToWrite);
 }
-async function checkProduction() {
-  try {
-    const [siteResponse, dataResponse] = await Promise.all([SITE_URL, CATALOG_URL].map(url =>
-      fetch(url, { signal: AbortSignal.timeout(8000), redirect: 'error' })));
-    if (!siteResponse.ok || !dataResponse.ok) return false;
-    if (!(await siteResponse.text()).includes('เครื่องมือพันธบัตรรัฐบาลไทย')) return false;
-    validateCatalog(await dataResponse.json());
-    return true;
-  } catch { return false; }
-}
 async function verifiedEvidence(docs, reader, errors) {
   const fetched = {};
   const items = new Map(docs.map(item => [item.url, item]));
@@ -338,8 +328,8 @@ export async function runUpdate() {
   const state = await readJson('worker/state.json', blankState());
   const deep = process.env.BOND_FORCE_DEEP === 'true' || !state.lastDeepCheck || Date.now() - Date.parse(state.lastDeepCheck) >= 59 * 60_000;
   const reader = sourceReader();
-  const [report, productionOK, reviewed, reviewedCalendar] = await Promise.all([
-    discovery(previous, fetch, { reader, deep }), checkProduction(), readJson('worker/reviewed.json', []),
+  const [report, production, reviewed, reviewedCalendar] = await Promise.all([
+    discovery(previous, fetch, { reader, deep }), checkProduction(previous), readJson('worker/reviewed.json', []),
     readJson('worker/reviewed-calendar.json', null)
   ]);
   const errors = [], dir = await mkdtemp(join(tmpdir(), 'thai-bond-master-'));
@@ -349,7 +339,8 @@ export async function runUpdate() {
     if (reviewedCalendar && !same(previous.calendar, reviewedCalendar.calendar)) reviewDocs.push(reviewedCalendar.evidence);
     const [events, evidence] = await Promise.all([readCalendars(report.calendarFiles, dir, errors),
       deep ? verifiedEvidence(reviewDocs, reader, errors) : {}]);
-    const result = reconcile(previous, state, report, { productionOK, events, evidence,
+    const holdPublication = process.env.BOND_V43_OBSERVE === 'true';
+    const result = reconcile(previous, state, report, { productionOK: production.ok, holdPublication, events, evidence,
       reviewed: deep ? records : [], reviewedCalendar: deep ? reviewedCalendar : null,
       errors, deep, scheduled: process.env.GITHUB_EVENT_NAME === 'schedule', backupClock: backupClockRun(process.env) });
     if (result.changes.length) {
@@ -357,6 +348,20 @@ export async function runUpdate() {
       await writeJson('worker/backups/revision-' + previous.revision + '.json', previous);
       await writeJson('public/bonds.json', result.next);
     }
+    if (holdPublication) {
+      const before=await readJson('worker/soak-v43.json',null);
+      const soak=recordSoak(before,{now:result.health.lastChecked,runId:process.env.GITHUB_RUN_ID,
+        automatic:process.env.GITHUB_EVENT_NAME==='schedule'||!!backupClockRun(process.env),
+        healthy:result.health.sourceStatus==='complete'&&production.ok,deep,production,
+        sourceErrors:report.errors.concat(errors).length,
+        restricted:Object.values(result.health.sources).filter(x=>x.status==='restricted').length,
+        publishedRevision:previous.revision});
+      if(JSON.stringify(before)!==JSON.stringify(soak))await writeJson('worker/soak-v43.json',soak);
+    }
+    result.health.probe=production;
+    result.health.publicationHeld=holdPublication;
+    result.health.sourceCoverage={requiredStatus:report.status,errors:report.errors.concat(errors).length,
+      restricted:Object.values(result.health.sources).filter(x=>x.status==='restricted').length};
     await writeJson('worker/state.json', result.state);
     await writeJson('public/status.json', result.health);
     const market = await refreshMarket({reader,force:process.env.BOND_FORCE_DEEP === 'true'});
