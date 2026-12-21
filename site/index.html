@@ -11,10 +11,9 @@
 </head>
 <body>
   <header class="top">
-    <div class="wrap masthead"><span class="mark" aria-hidden="true">฿</span><span>เครื่องมือพันธบัตรรัฐบาลไทย</span></div>
-    <div class="wrap intro">
-      <h1>ขายพันธบัตรแล้ว<br>ได้เงินเท่าไร?</h1>
-      <p>เลือกรุ่น เงินลงทุน และวันที่ขาย ดู Yield อ้างอิงและจำลองเงินขาย</p>
+    <div class="wrap intro compact-intro">
+      <span class="mark" aria-hidden="true">฿</span>
+      <div><h1>คำนวณพันธบัตรรัฐบาลไทย</h1><p>เงินรับสุทธิ · กำไร · ผลตอบแทนหลังภาษี</p></div>
     </div>
   </header>
   <main class="wrap">
@@ -22,12 +21,7 @@
 
       <section class="panel form-panel" aria-labelledby="form-heading">
         <h2 id="form-heading">ข้อมูลพันธบัตรของคุณ</h2>
-        <div class="tabs" role="tablist" aria-label="คุณมีราคาที่ผู้รับซื้อเสนอแล้วหรือยัง">
-          <button id="ref-tab" type="button" role="tab" aria-selected="true" aria-controls="ref-panel">ยังไม่รู้ราคาขาย</button>
-          <button id="calc-tab" type="button" role="tab" aria-selected="false" aria-controls="calc-panel" tabindex="-1">กรอก Yield เอง</button>
-        </div>
-        <p class="caption mode-help" id="mode-help">ประเมินจากข้อมูลอ้างอิงที่มี หรือกรอก Yield ตลาด</p>
-        <div class="catalog-status">
+         <div class="catalog-status">
           <small id="catalog-status" role="status">กำลังโหลดข้อมูลรุ่น</small>
           <button id="catalog-refresh" type="button">โหลดข้อมูลล่าสุด</button>
         </div>
@@ -66,9 +60,9 @@
               <input id="sell" type="date" aria-describedby="sale-help">
               <small id="sale-help">วันที่คาดว่าจะได้รับเงินค่าขาย</small>
             </label>
-            <label class="full" id="yield-wrap" hidden>Yield ตอนขาย (%)
-              <input id="yield" type="number" step="any" min="-20" max="100" inputmode="decimal">
-              <small>เช่น ผู้รับซื้อแจ้ง 2.55% ให้ใส่ 2.55 ไม่ต้องบวกส่วนต่างเพิ่ม</small>
+            <label class="full" id="yield-wrap">Yield ตอนขาย (%) <span class="muted">ถ้าทราบ</span>
+              <input id="yield" type="number" step="any" min="-20" max="100" inputmode="decimal" placeholder="ยังไม่รู้ Yield" aria-describedby="mode-help">
+              <small id="mode-help">เว้นว่างเพื่อดู Yield คุ้มทุนและผลตอบแทนเป้าหมาย</small>
             </label>
           </div>
           <div class="choices">
@@ -106,13 +100,14 @@
           <label class="principal-option" id="principal-option" hidden>
             <input type="checkbox" id="principal-checked"> ผู้ให้บริการยืนยันว่ายังซื้อขายได้ในวันที่เลือก
           </label>
+          <p class="note" id="sale-timing" hidden></p>
           <p class="error" id="form-error" role="alert" hidden></p>
           <button type="submit" id="calculate" class="primary" disabled>ดูเงินที่จะได้รับ</button>
         </form>
       </section>
 
       <div class="result-area">
-      <div id="calc-panel" role="tabpanel" aria-labelledby="calc-tab" hidden>
+      <div id="calc-panel" hidden>
       <div id="output" aria-live="polite">
         <section class="panel summary" id="empty-result">
           <h2>เงินที่จะได้รับ</h2>
@@ -121,6 +116,7 @@
         <div id="results" hidden>
           <section class="panel summary">
             <h2 id="result-heading" tabindex="-1">เงินรับรวมสุทธิ</h2>
+            <div id="scenarios" class="scenarios" hidden></div>
             <p id="total" class="total"></p>
             <dl class="highlights">
               <div><dt>กำไรสุทธิ</dt><dd id="profit"></dd></div>
@@ -132,9 +128,8 @@
             </dl>
             <p id="result-caption" class="caption"></p>
           </section>
-          <section class="panel breakdown">
-            <h2>เงินเข้าออก</h2>
-            <div id="scenarios" class="scenarios" hidden></div>
+          <details class="panel breakdown" id="cashflow-details">
+            <summary>รายละเอียดเงินเข้าออกและส่ง LINE</summary>
             <dl>
               <div><dt>เงินลงทุน</dt><dd id="invested"></dd></div>
               <div><dt id="exit-label">เงินขายสุทธิ</dt><dd id="net-sale"></dd></div>
@@ -145,52 +140,55 @@
             <button id="copy" class="secondary" type="button">คัดลอกผลส่ง LINE</button>
             <p id="copy-status" class="caption" role="status"></p>
             <textarea id="copy-text" rows="5" readonly hidden aria-label="ข้อความสรุปผลการคำนวณ"></textarea>
-          </section>
+          </details>
         </div>
       </div>
     </div>
 
-    <section class="panel ref-panel" id="ref-panel" role="tabpanel" aria-labelledby="ref-tab">
-      <h2 id="market-heading" tabindex="-1">ขายที่ Yield เท่าไรถึงจะคุ้ม?</h2>
-      <p id="ref-context" class="caption"></p>
-      <p id="market-status" class="caption">กำลังโหลดข้อมูลตลาด…</p>
-      <p id="market-warning" class="note" hidden></p>
+    <section class="ref-panel compact-ref" id="ref-panel" hidden>
       <div id="market-model" hidden>
-        <section class="mark-card" id="decision-card" aria-label="Yield ที่ต้องขายให้ได้">
-          <p class="mark-title">Yield ขายสูงสุดที่ยังคุ้มทุน</p>
-          <p class="mark-result" id="decision-breakeven" aria-live="polite">—</p>
-          <p class="caption">ขายที่ Yield นี้หรือต่ำกว่า: เงินขายรวมดอกเบี้ยหลังภาษีไม่น้อยกว่าเงินลงทุน ตามสมมติฐานของคุณ</p>
+        <section class="panel summary decision-summary" id="decision-card" aria-label="ผลคำนวณตามเป้าหมาย">
+          <h2 id="market-heading" tabindex="-1">เงินรับรวมสุทธิ (จำลอง)</h2>
+          <p id="ref-context" class="caption"></p>
+          <div id="decision-results" aria-live="polite" hidden>
+            <section id="decision-target-scenario" hidden>
+              <p id="decision-return-context" class="caption"></p>
+              <p id="decision-total" class="total">—</p>
+              <dl class="highlights decision-money">
+                <div><dt>กำไร/ขาดทุนรวม</dt><dd id="decision-profit">—</dd></div>
+                <div><dt>เงินขายสุทธิ</dt><dd id="decision-net">—</dd></div>
+              </dl>
+              <dl class="return-pair" aria-label="ผลตอบแทนจำลองหลังภาษี">
+                <div><dt>ผลตอบแทนช่วงถือ</dt><dd id="decision-holding">—</dd></div>
+                <div><dt>ผลตอบแทนต่อปี</dt><dd id="decision-annual">—</dd></div>
+              </dl>
+            </section>
+            <p id="decision-unavailable" class="caption" hidden>ไม่พบ Yield ขายในช่วงคำนวณที่ให้ผลตอบแทนตามเป้าหมายนี้</p>
+          </div>
+          <div class="yield-thresholds">
+            <div><span>Yield ขายคุ้มทุน</span><strong id="decision-breakeven">—</strong></div>
+            <div><span>Yield ขายตามเป้า</span><strong id="decision-target-yield">—</strong></div>
+          </div>
           <div class="decision-target">
-            <label for="decision-target">อยากได้ผลตอบแทนสุทธิต่อปี (%)</label>
+            <label for="decision-target">เป้าผลตอบแทนสุทธิต่อปี (%)</label>
             <input id="decision-target" type="number" value="3" max="100" step="any" inputmode="decimal">
           </div>
-          <div id="decision-results" aria-live="polite" hidden>
-            <p class="mark-title">ต้องขายที่ Yield ไม่เกิน</p>
-            <p class="mark-result" id="decision-target-yield">—</p>
-            <p id="decision-rights" class="caption" hidden>ยังไม่ทราบสิทธิรับดอกเบี้ยบางงวด</p>
-            <p class="caption">ทั้งสองค่าเป็น Yield รับซื้อรวมส่วนต่างผู้รับซื้อแล้ว ไม่ใช่ Yield ตลาดหรือการคาดการณ์</p>
-            <section class="target-return-card" id="decision-target-scenario" hidden>
-              <p class="mark-title">ถ้าขายได้ตาม Yield เป้าหมาย</p>
-              <p id="decision-return-context" class="caption"></p>
-              <dl class="return-pair" aria-label="ผลตอบแทนจำลองหลังภาษี">
-                <div><dt>ผลตอบแทนช่วงถือ</dt><dd id="decision-holding">—</dd><small>รวมตลอดช่วงที่ลงทุน</small></div>
-                <div><dt>ผลตอบแทนต่อปี</dt><dd id="decision-annual">—</dd><small>Annualized · ตามวันรับเงินจริง</small></div>
-              </dl>
-              <p id="decision-return-cash" class="caption"></p>
-            </section>
-            <section id="decision-sensitivity" hidden>
-              <h3>ถ้าได้ Yield รอบจุดคุ้มทุน</h3>
-              <p class="caption">จำลอง ±25 และ ±50 bp · ผลตอบแทนรวมดอกเบี้ย หลังภาษีและค่าธรรมเนียม · ต่อปีคิดตามวันรับเงินจริง</p>
-              <table class="decision-table">
-                <thead><tr><th scope="col">Yield ขาย</th><th scope="col">ช่วงถือ (%)</th><th scope="col">ต่อปี (%)</th></tr></thead>
-                <tbody id="decision-rows"></tbody>
-              </table>
-            </section>
-          </div>
+          <p class="caption">ตัวเลขจำลองตามเป้าหมาย ไม่ใช่ราคาที่ตลาดเสนอจริง · Yield ขายรวมส่วนต่างผู้รับซื้อแล้ว</p>
+          <p id="decision-rights" class="caption" hidden>ยังไม่ทราบสิทธิรับดอกเบี้ยบางงวด</p>
           <p id="decision-error" class="error" role="alert" hidden></p>
+          <details id="decision-sensitivity" class="compact-sensitivity" hidden>
+            <summary>เทียบผลตอบแทนเมื่อ Yield เปลี่ยน</summary>
+            <p class="caption">จำลอง ±25 และ ±50 bp · หลังภาษีและค่าธรรมเนียม · ต่อปีตามวันรับเงินจริง</p>
+            <table class="decision-table">
+              <thead><tr><th scope="col">Yield ขาย</th><th scope="col">ช่วงถือ (%)</th><th scope="col">ต่อปี (%)</th></tr></thead>
+              <tbody id="decision-rows"></tbody>
+            </table>
+          </details>
         </section>
-        <details class="market-more" id="market-reference-details">
-          <summary>มี Yield ตลาด? เปรียบเทียบเงินที่จะขายได้</summary>
+        <details class="panel compact-tools" id="market-reference-details">
+          <summary>เทียบ Yield ตลาดและข้อเสนอรับซื้อ</summary>
+          <p id="market-status" class="caption">กำลังโหลดข้อมูลตลาด…</p>
+          <p id="market-warning" class="note" hidden></p>
         <section id="market-mark-card" class="mark-card" aria-live="polite" aria-label="Yield ที่ใช้ตีราคา">
           <p id="market-mark-title" class="mark-title">Yield ที่ใช้ Mark (จำลอง)</p>
           <p id="market-mark-value" class="mark-result">—</p>
@@ -243,6 +241,7 @@
             <summary>ดูที่มาของเงินและผลตอบแทน</summary>
             <dl id="market-breakdown"></dl>
           </details>
+          <button id="market-use" type="button" class="secondary" hidden>ใช้ Yield นี้ในผลคำนวณหลัก</button>
         </section>
         <p id="market-error" class="error" role="alert" hidden></p>
         <section class="markup-control">
@@ -278,16 +277,13 @@
             <label>ส่วนต่างสภาพคล่องเพิ่ม (bp)<input id="market-liquidity" type="number" min="0" max="500" step="any" inputmode="decimal" value="0"><small>กรอกเฉพาะส่วนที่ยังไม่รวมใน Dealer mark-up</small></label>
           </div>
           <dl id="market-tech"></dl>
-          <button id="market-use" type="button" class="secondary" hidden>ดูสูตร ราคา และกระแสเงินสดละเอียด</button>
-        </details>
+         </details>
         <details id="market-markup-detail" class="market-more" hidden>
           <summary>เทียบส่วนต่างผู้รับซื้อหลายระดับ</summary>
           <p class="caption">เงินขายสุทธิ (ยังไม่รวมดอกเบี้ยที่รับแยก) ใช้ข้อมูลตลาดเดิม</p>
           <div id="market-markup-grid"></div>
         </details>
-        </details>
-      </div>
-      <details class="market-more" id="quote-section">
+        <details class="market-more" id="quote-section">
       <summary>มีข้อเสนอซื้อจริงแล้ว? เทียบราคาของแต่ละเจ้า</summary>
       <p id="ref-channel"></p>
       <p id="ref-board" hidden><a href="https://www.bangkokbank.com/th/personal/save-and-invest/investment/price-board" target="_blank" rel="noopener noreferrer">ดูตาราง «ธนาคารรับซื้อ» ของธนาคารกรุงเทพ</a><small>สำหรับสมุดพันธบัตรกับธนาคารกรุงเทพเท่านั้น ราคาอาจเปลี่ยนได้</small></p>
@@ -307,12 +303,14 @@
       </div>
       <p id="ref-comparison" role="status" hidden></p>
       <p id="ref-changed" class="caption" role="status" hidden>ข้อมูลขายเปลี่ยนแล้ว กรอกข้อเสนอใหม่ให้ตรงกับรายการนี้</p>
-      </details>
+        </details>
+        </details>
+      </div>
     </section>
     </div>
     </div>
     <details class="panel advanced" id="advanced">
-      <summary>ดูรายละเอียดและตั้งค่าเพิ่มเติม</summary>
+      <summary>ภาษี ค่าธรรมเนียม และรายละเอียดคำนวณ</summary>
       <div class="advanced-content">
         <h2>ภาษีและค่าธรรมเนียม</h2>
         <p>ดอกเบี้ยบุคคลธรรมดาถูกหัก ณ ที่จ่าย 15% ตามข้อมูล ธปท. ภาษีกำไรจากการขายในเครื่องมือนี้เป็นแบบจำลองตามฐานที่เลือก ให้ยึดใบสรุปของผู้ให้บริการ</p>
@@ -342,6 +340,6 @@
       </div>
     </details>
   </main>
-  <footer class="wrap">Thai Government Bond Calculator <span>V4.2.3.2</span></footer>
+  <footer class="wrap">Thai Government Bond Calculator <span>V4.2.4</span></footer>
 </body>
 </html>

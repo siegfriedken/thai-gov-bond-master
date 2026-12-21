@@ -128,6 +128,7 @@ function assignBond(series, keepInputs = false) {
     el('sources').replaceChildren(...series.sources.map((url, i) => link(url, 'เอกสารอ้างอิง ' + (i + 1))));
     el('calculate').disabled = true;
     for (const id of ['buy-choice', 'sell-choice', 'buy-xi', 'sell-xi']) show(id, false);
+    updateMode();
     clearOutput();
     return;
   }
@@ -155,7 +156,7 @@ function assignBond(series, keepInputs = false) {
     el('buy').value = iso(sampleBuy);
     el('sell').value = iso(Math.min(day(series.maturity), sampleSale));
     beforeRedeem = '';
-    el('yield').value = runs[0].rate.toFixed(2);
+    el('yield').value = '';
     yieldOrigin='';
     el('buy-cash').value = '';
   }
@@ -244,8 +245,10 @@ function updateForm() {
   if (bond?.status !== 'verified') return;
   const input = val();
   const redemption = input.redeem || input.sell === bond.maturity;
-  el('ref-tab').disabled = redemption;
-  if (redemption && !el('ref-panel').hidden) selectTab('calc-tab',false);
+  const today=day(bangkokToday()), timing=[];
+  if (!redemption && today<day(bond.firstSale)) timing.push('ยังขายไม่ได้ · เริ่มขายตามเงื่อนไข '+dateText(bond.firstSale)+' (ต้องเป็นวันทำการ)');
+  if (!redemption && day(input.sell)<today) timing.push('วันที่ขายอยู่ในอดีต · ใช้เพื่อจำลองย้อนหลัง');
+  setText('sale-timing',timing.join('\n'));show('sale-timing',timing.length>0);
   updateMode();
   el('sell').disabled = input.redeem;
   show('entry-fields', input.mode === 'secondary');
@@ -259,7 +262,7 @@ function updateForm() {
   const buyStatus = showCutoff('buy', input.mode === 'secondary' && cutoffState(coupons, day(input.buy)));
   const sellStatus = showCutoff('sell', !redemption && cutoffState(coupons, day(input.sell)));
   setText('advanced-xi', [buyStatus, sellStatus].filter(Boolean).join(' / '));
-  if (calculated || !el('ref-panel').hidden) draw(false);
+  draw(false);
 }
 
 function clearOutput() {
@@ -308,7 +311,7 @@ function compareYields() {
   if (!rows.length || rows[0].redemption || rates.every(rate => rate === null)) return '';
   const face = rows[0].face;
   if (!rows.every(result => Math.abs(result.face - face) < 0.005)) {
-    return 'เลือกสิทธิรับดอกเบี้ยตอนซื้อในแท็บคำนวณ เพื่อเทียบเงินต้นจำนวนเดียวกัน';
+    return 'เลือกสิทธิรับดอกเบี้ยตอนซื้อในข้อมูลด้านบน เพื่อเทียบเงินต้นจำนวนเดียวกัน';
   }
   const payouts = rates.map(rate => rate === null ? null : rows.map(result => Math.round(result.netAtYield(rate) * 100)));
   payouts.forEach((values, index) => {
@@ -387,11 +390,13 @@ function modelCard(label, model, shift, stress=false) {
 
 function renderDecision(input=val()) {
   setText('decision-breakeven','—');
+  setText('decision-target-yield','—');
   show('decision-results',false);
   show('decision-rights',false);
   show('decision-error',false);
   show('decision-sensitivity',false);
   show('decision-target-scenario',false);
+  show('decision-unavailable',false);
   el('decision-rows').replaceChildren();
   if(bond?.status!=='verified'||input.redeem||input.sell===bond.maturity)return;
   try {
@@ -401,12 +406,15 @@ function renderDecision(input=val()) {
     setText('decision-target-yield',ceiling(d.target));
     setText('decision-rights','ยังไม่ทราบสิทธิรับดอกเบี้ยบางงวด จึงใช้ Yield สูงสุดที่ครอบคลุมทุกกรณีตามสมมติฐาน');
     show('decision-rights',d.caseCount>1);
+    show('decision-unavailable',!d.targetScenario);
     if(d.targetScenario){
       const x=d.targetScenario;
       setText('decision-return-context','Yield ขายจำลอง '+precisePercent(x.yieldPct)+' · ลงทุน '+(day(input.sell)-day(input.cashBuy||input.buy))+' วัน · หลังภาษีและค่าธรรมเนียม');
       setText('decision-holding',returnRange(x.holding));
       setText('decision-annual',returnRange(x.annual));
-      setText('decision-return-cash','เงินขายสุทธิ '+cashRange(x.net)+' · กำไร/ขาดทุนรวม '+cashRange(x.profit));
+      setText('decision-total',cashRange(x.total));
+      setText('decision-profit',cashRange(x.profit));
+      setText('decision-net',cashRange(x.net));
       show('decision-target-scenario',true);
     }
     if(d.anchor!==null){
@@ -452,11 +460,11 @@ function renderMarket() {
   if(!known || input.redeem || input.sell===bond?.maturity) {
     setText('market-status',known?'ถือจนครบกำหนด ไม่ต้องประเมินราคารับซื้อ':'เลือกรุ่นและระบุข้อมูลการลงทุนก่อน');return;
   }
-  renderDecision(input);
+  if(estimationMode()) renderDecision(input);
   const key=JSON.stringify([bond.symbol,input.sell]);
   const changed=marketKey!==key;
   const residual=(day(bond.maturity)-saleDay)/365.25;
-  if(!Number.isFinite(residual)||residual<=0){setText('market-status','กรุณาระบุวันขายก่อนครบกำหนดในแท็บคำนวณ');return;}
+  if(!Number.isFinite(residual)||residual<=0){setText('market-status','กรุณาระบุวันขายก่อนครบกำหนดในข้อมูลด้านบน');return;}
   if(changed){
     for(const id of ['market-manual','market-low-yield','market-high-yield','market-date']) el(id).value='';
     const low=residual>1?Math.max(1,Math.floor(residual)):residual>.5?.5:residual>.25?.25:residual>1/12?.0833:Math.max(.001,residual/2);
@@ -620,7 +628,6 @@ async function refreshMarketView(fresh=false) {
 }
 
 function updateReference() {
-  if (el('ref-panel').hidden) return;
   const estimate = el('ref-estimate');
   const saleDate = el('sell').value;
   const wallet = bond?.channel === 'wallet';
@@ -643,8 +650,8 @@ function updateReference() {
   show('ref-board', known && bond.channel==='bank');
   if (!usable || !sameFace) {
     estimate.textContent = sale?.redemption ? 'รายการนี้เป็นการถือจนครบกำหนด' : usable ?
-      'เลือกสิทธิรับดอกเบี้ยตอนซื้อในแท็บคำนวณ หากต้องการเทียบกับประมาณการสำหรับเงินต้นจำนวนเดียวกัน' :
-      'กรอกข้อมูลขายในแท็บคำนวณเพื่อดูราคาประเมินสำหรับรายการนี้';
+      'เลือกสิทธิรับดอกเบี้ยตอนซื้อในข้อมูลด้านบน หากต้องการเทียบกับประมาณการสำหรับเงินต้นจำนวนเดียวกัน' :
+      'กรอกข้อมูลขายในข้อมูลด้านบนเพื่อดูราคาประเมินสำหรับรายการนี้';
   } else {
     const facts = document.createElement('dl');
     facts.append(item('เงินต้นที่ใช้เทียบ', money(sale.face)),
@@ -655,25 +662,17 @@ function updateReference() {
   compareQuotes();
 }
 
+const redemptionMode=()=>el('redeem').checked || !!(bond?.maturity && el('sell').value===bond.maturity);
+const estimationMode=()=>!redemptionMode() && !el('yield').validity.badInput && el('yield').value.trim()==='';
 function updateMode(){
-  const estimating=!el('ref-panel').hidden;
-  const redemption=el('redeem').checked || (bond?.maturity && el('sell').value===bond.maturity);
-  show('yield-wrap',!estimating&&!redemption);
-  setText('mode-help',redemption?'ถือจนครบกำหนด ไม่ต้องใส่ราคาขาย':estimating?'ดู Yield ที่ต้องขายให้ได้เพื่อคุ้มทุนหรือถึงเป้าหมาย':yieldOrigin==='simulated'?'ใช้ Yield จำลองจากการประเมิน ไม่ใช่ราคาเสนอจริง':'กรอก Yield ที่ธนาคารแจ้ง หรือค่าที่ต้องการจำลอง');
-  setText('calculate',estimating?'ดู Yield เป้าหมาย':'คำนวณเงินรับสุทธิ');
-}
-
-function selectTab(active, redraw=true) {
-  for (const [tab, panel] of [['calc-tab', 'calc-panel'], ['ref-tab', 'ref-panel']]) {
-    el(tab).setAttribute('aria-selected', String(active === tab));
-    el(tab).tabIndex = active === tab ? 0 : -1;
-    show(panel, active === tab);
-  }
-  updateMode();
-  show('advanced-result',active==='calc-tab'&&allResults.length>0);
-  if(redraw && bond?.status==='verified') draw(false);
-  if(active==='ref-tab' && marketSource==='loading') refreshMarketView();
-  if(!redraw||bond?.status!=='verified') updateReference();
+  const known=bond?.status==='verified';
+  const estimating=known&&estimationMode(), redemption=redemptionMode();
+  show('yield-wrap',!redemption);
+  show('calc-panel',!estimating);
+  show('ref-panel',known&&!redemption);
+  show('decision-card',estimating);
+  setText('mode-help',estimating?'เว้นว่างเพื่อดู Yield คุ้มทุนและผลตอบแทนเป้าหมาย':yieldOrigin==='simulated'?'ใช้ Yield จำลองจากการประเมิน ไม่ใช่ราคาเสนอจริง':'กรอก Yield ที่ธนาคารแจ้ง หรือค่าที่ต้องการจำลอง · ลบตัวเลขเพื่อกลับไปดูเป้าหมาย');
+  setText('calculate','ดูผลคำนวณ');
 }
 
 function updateTarget() {
@@ -749,7 +748,10 @@ function draw(focus) {
   show('form-error', false);
   try {
     const input = val();
-    if(!el('ref-panel').hidden && !input.redeem) input.yield=bond.coupons[0].rate;
+    // An internal quote is needed to initialize the entitlement cases only.
+    // When the optional sell yield is blank, never reveal that placeholder price.
+    const estimating=estimationMode();
+    if(estimating || redemptionMode()) input.yield=bond.coupons[0].rate;
     allResults = calculateScenarios(bond, catalog.holidays, input);
     const buttons = allResults.length > 1 ? allResults.map(({ label }, index) => {
       const button = document.createElement('button');
@@ -762,9 +764,9 @@ function draw(focus) {
     show('scenarios', buttons.length > 0);
     display(0);
     show('results', true);
-    show('advanced-result', el('ref-panel').hidden);
+    show('advanced-result', !estimating);
     show('empty-result', false);
-    if (focus) el(el('ref-panel').hidden?'result-heading':'market-heading').focus();
+    if (focus) el(estimating?'market-heading':'result-heading').focus();
   } catch (error) {
     clearOutput();
     setText('form-error', error.message);
@@ -850,19 +852,12 @@ el('market-mark-historical').onclick=()=>{el('market-method').value='historical'
 el('market-mark-manual').onclick=()=>{el('market-method').value='manual';renderMarket();compareQuotes();el('market-manual').focus();};
 for(const id of ['dealer-markup','market-liquidity','market-manual','market-low-years','market-low-yield','market-high-years','market-high-yield','market-date']) el(id).oninput=()=>{renderMarket();compareQuotes();};
 for(const button of document.querySelectorAll('[data-markup]')) button.onclick=()=>{el('dealer-markup').value=button.dataset.markup;renderMarket();compareQuotes();};
-el('market-use').onclick=()=>{if(simulatedYield===null)return;el('yield').value=String(simulatedYield);yieldOrigin='simulated';calculated=true;selectTab('calc-tab');el('advanced').open=true;el('result-heading').focus();};
-
-for (const id of ['calc-tab', 'ref-tab']) {
-  el(id).onclick = () => selectTab(id);
-  el(id).onkeydown = event => {
-    const alternate = id === 'calc-tab' ? 'ref-tab' : 'calc-tab';
-    const target = { ArrowLeft: alternate, ArrowRight: alternate, Home: 'calc-tab', End: 'ref-tab' }[event.key];
-    if (!target) return;
-    event.preventDefault();
-    selectTab(target);
-    el(target).focus();
-  };
-}
+el('market-use').onclick=()=>{
+  if(simulatedYield===null)return;
+  el('yield').value=String(simulatedYield);yieldOrigin='simulated';calculated=true;
+  el('market-reference-details').open=false;
+  updateMode();draw(true);
+};
 el('ref-mode').onchange = compareQuotes;
 for (const id of [...quoteFields, ...yieldFields]) el(id).oninput = () => {
   show('ref-changed', false);
@@ -914,7 +909,7 @@ for (const id of ['buy', 'sell', 'secondary', 'redeem']) el(id).addEventListener
 });
 for (const id of ['calculator', 'advanced']) el(id).addEventListener('change', updateForm);
 el('target').addEventListener('input', updateTarget);
-el('yield').addEventListener('input',()=>{yieldOrigin='';updateMode();});
+el('yield').addEventListener('input',()=>{yieldOrigin='';updateMode();draw(false);});
 el('copy').onclick = async () => {
   const result = allResults[resultIndex];
   if (!result) return;

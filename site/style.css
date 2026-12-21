@@ -220,3 +220,40 @@ footer span { margin-left: 6px; }
 .decision-table th:first-child,.decision-rate-row td:first-child { width:25%; }
 
 .return-kicker { font-size:.8rem; font-weight:650; margin:14px 0 2px; }
+
+/* One-screen experience: the optional sell yield chooses the single result. */
+.compact-intro { display:flex; gap:10px; align-items:center; padding:14px 0; }
+.compact-intro .mark { flex:0 0 32px; height:32px; width:32px; }
+.compact-intro h1 { font-size:clamp(1.25rem,4vw,1.85rem); margin:0; letter-spacing:-.02em; }
+.compact-intro p { font-size:.78rem; margin:2px 0 0; }
+.form-panel h2 { margin-bottom:5px; }
+.catalog-status { margin:0 0 8px; }
+.compact-ref { margin-top:0; }
+#calc-panel:not([hidden]) + .compact-ref { margin-top:10px; }
+.decision-summary .total { font-size:clamp(1.45rem,5.2vw,2.2rem); margin:6px 0 10px; }
+.decision-summary #decision-return-context { margin:4px 0; color:#d7e5db; }
+.decision-money { gap:8px!important; }
+.decision-money > div { padding:5px 0; min-width:0; }
+.decision-money dd { overflow-wrap:anywhere; font-size:clamp(.9rem,3.6vw,1.1rem); }
+.decision-summary .return-pair { margin:8px 0; }
+.yield-thresholds { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:12px 0 2px; }
+.yield-thresholds > div { padding:8px; border:1px solid #4c685b; border-radius:9px; }
+.yield-thresholds span { font-size:.75rem; display:block; color:#d7e5db; }
+.yield-thresholds strong { display:block; font-size:1.12rem; color:white; overflow-wrap:anywhere; }
+.decision-summary .decision-target { margin:9px 0 2px; }
+.decision-summary .decision-target label { font-size:.8rem; }
+.decision-summary .decision-target input { margin:0; width:86px; min-height:40px; padding:5px 8px; }
+.decision-summary .caption { margin:5px 0; }
+.decision-summary .error { color:#ffb6ad; }
+.compact-sensitivity { border-top:1px solid #4c685b; padding-top:7px; margin-top:7px; }
+.compact-sensitivity summary,.compact-tools > summary,.breakdown > summary { font-weight:700; cursor:pointer; min-height:44px; padding:9px 0; }
+.compact-sensitivity .decision-table { border-color:#4c685b; }
+.compact-sensitivity .decision-table td,.compact-sensitivity .decision-table th { border-color:#4c685b; }
+.compact-sensitivity .decision-cash-row td { color:#d7e5db; }
+.compact-sensitivity .decision-anchor { background:#29473b; }
+.compact-tools { margin-top:10px; padding-top:8px; padding-bottom:8px; }
+.breakdown { margin-top:10px; padding-top:8px; padding-bottom:8px; }
+#advanced { margin-top:10px; }
+.summary .scenarios button { font-size:.78rem; padding:6px; min-height:40px; }
+.summary .scenarios button[aria-pressed=true] { color:#142d28; background:#ddf5a7; border-color:#ddf5a7; }
+@media(max-width:769px){.compact-intro { padding:12px 0; }.workspace{margin-top:10px;gap:10px;}}
