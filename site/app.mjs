@@ -1,6 +1,6 @@
 import { addMonths, calculateScenarios, cutoffState, day, following, iso, schedule } from './engine.mjs';
 import { hasFreshScheduledCheck, validateCatalog } from './catalog.mjs';
-import { bangkokToday, validateMarket, marketReference, historicalMoves, exitYield, valueExit, auctionYield, interpolateYield, marketInputDate } from './market.mjs';
+import { bangkokToday, validateMarket, marketReference, historicalMoves, exitYield, valueExit, auctionYield, interpolateYield, marketInputDate, decisionYields } from './market.mjs';
 
 const el = id => document.getElementById(id);
 const formatter = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -321,6 +321,38 @@ function modelCard(label, model, shift, stress=false) {
   return card;
 }
 
+function renderDecision(input=val()) {
+  setText('decision-breakeven','—');
+  show('decision-results',false);
+  show('decision-rights',false);
+  show('decision-error',false);
+  show('decision-sensitivity',false);
+  el('decision-rows').replaceChildren();
+  if(bond?.status!=='verified'||input.redeem||input.sell===bond.maturity)return;
+  try {
+    const d=decisionYields(bond,catalog.holidays,input,number('decision-target'));
+    const ceiling=r=>r===null?'ไม่พบในช่วงคำนวณ':precisePercent(Math.floor(r[0]*10000)/10000);
+    setText('decision-breakeven',ceiling(d.breakeven));
+    setText('decision-target-yield',ceiling(d.target));
+    setText('decision-rights','ยังไม่ทราบสิทธิรับดอกเบี้ยบางงวด จึงใช้ Yield สูงสุดที่ครอบคลุมทุกกรณีตามสมมติฐาน');
+    show('decision-rights',d.caseCount>1);
+    if(d.anchor!==null){
+      for(const x of d.sensitivity){
+        const tr=document.createElement('tr');
+        for(const value of [precisePercent(x.yieldPct),cashRange(x.net),cashRange(x.profit)]){
+          const td=document.createElement('td');td.textContent=value;tr.append(td);
+        }
+        if(x.shiftBp===0)tr.className='decision-anchor';
+        el('decision-rows').append(tr);
+      }
+      show('decision-sensitivity',d.sensitivity.length>0);
+    }
+    show('decision-results',true);
+  } catch(error) {
+    setText('decision-error',error.message);show('decision-error',true);
+  }
+}
+
 function renderMarket() {
   if(el('ref-panel').hidden) return;
   const input=val(), today=bangkokToday(), saleDay=day(input.sell);
@@ -342,6 +374,7 @@ function renderMarket() {
   if(!known || input.redeem || input.sell===bond?.maturity) {
     setText('market-status',known?'ถือจนครบกำหนด ไม่ต้องประเมินราคารับซื้อ':'เลือกรุ่นและระบุข้อมูลการลงทุนก่อน');return;
   }
+  renderDecision(input);
   const key=JSON.stringify([bond.symbol,input.sell]);
   const changed=marketKey!==key;
   const residual=(day(bond.maturity)-saleDay)/365.25;
@@ -463,7 +496,7 @@ function renderMarket() {
       item('ส่วนต่างสภาพคล่องสมมติ',bpText(liquidityBp)),item('Dealer mark-up สมมติ',bpText(dealerBp)),
       item('Yield รับซื้อจำลอง',precisePercent(base.yieldPct)),
       item('เงินขายสุทธิที่ลดลงจาก Dealer mark-up',cashRange(costs)),
-      item('Yield ขายคุ้มทุน',formattedRange(base.breakeven,precisePercent)));
+      item('Yield ขายคุ้มทุน',base.breakeven.length?formattedRange(base.breakeven,precisePercent):'ไม่พบในช่วงคำนวณ'));
     setText('markup-impact','ส่วนต่างที่เลือกทำให้เงินขายลดลงประมาณ '+cashRange(costs)+' เทียบกับไม่เผื่อส่วนต่างผู้รับซื้อ');
     show('markup-impact',true);
     setText('market-rights','แสดงเป็นช่วง เพราะยังไม่ทราบว่าใครมีสิทธิรับดอกเบี้ยบางงวด');
@@ -549,8 +582,8 @@ function updateMode(){
   const estimating=!el('ref-panel').hidden;
   const redemption=el('redeem').checked || (bond?.maturity && el('sell').value===bond.maturity);
   show('yield-wrap',!estimating&&!redemption);
-  setText('mode-help',redemption?'ถือจนครบกำหนด ไม่ต้องใส่ราคาขาย':estimating?'ประเมินเงินขายจาก Yield ตลาดหรือผลประมูลที่เหมาะสม':yieldOrigin==='simulated'?'ใช้ Yield จำลองจากการประเมิน ไม่ใช่ราคาเสนอจริง':'กรอก Yield ที่ธนาคารแจ้ง หรือค่าที่ต้องการจำลอง');
-  setText('calculate',estimating?'ดูเงินที่จะได้รับ':'คำนวณเงินรับสุทธิ');
+  setText('mode-help',redemption?'ถือจนครบกำหนด ไม่ต้องใส่ราคาขาย':estimating?'ดู Yield ที่ต้องขายให้ได้เพื่อคุ้มทุนหรือถึงเป้าหมาย':yieldOrigin==='simulated'?'ใช้ Yield จำลองจากการประเมิน ไม่ใช่ราคาเสนอจริง':'กรอก Yield ที่ธนาคารแจ้ง หรือค่าที่ต้องการจำลอง');
+  setText('calculate',estimating?'ดู Yield เป้าหมาย':'คำนวณเงินรับสุทธิ');
 }
 
 function selectTab(active, redraw=true) {
@@ -734,6 +767,7 @@ async function refreshCatalog(fresh = false) {
 
 el('catalog-refresh').onclick = () => { refreshCatalog(true); refreshMarketView(true); };
 el('market-reload').onclick=()=>refreshMarketView(true);
+el('decision-target').oninput=()=>renderDecision();
 el('market-method').onchange=()=>{renderMarket();compareQuotes();};
 el('market-mark-historical').onclick=()=>{el('market-method').value='historical';renderMarket();compareQuotes();};
 el('market-mark-manual').onclick=()=>{el('market-method').value='manual';renderMarket();compareQuotes();el('market-manual').focus();};

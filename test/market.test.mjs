@@ -113,3 +113,55 @@ test('user-supplied reference dates are optional, actual, not in the future',asy
  assert.deepEqual(marketInputDate('2026-12-18','2026-12-21'),{date:'2026-12-18',ageDays:3});
  for(const date of ['2026-12-22','2026-02-31','not a date'])assert.throws(()=>marketInputDate(date,'2026-12-21'));
 });
+
+test('decision yields use real schedules, independently meet profit and discounted target for every verified series',async()=>{
+ const {decisionYields}=await import('../site/market.mjs');
+ const {calculateScenarios,day}=await import('../site/engine.mjs');
+ const c=validateCatalog(JSON.parse(fs.readFileSync(new URL('../data/bonds.json',import.meta.url))));
+ let count=0;
+ for(const b of c.series.filter(x=>x.status==='verified')){
+  const d=new Date(b.firstSale+'T00:00:00Z');
+  let sale=b.firstSale;
+  while([0,6].includes(d.getUTCDay())||c.holidays.has(sale)){d.setUTCDate(d.getUTCDate()+1);sale=d.toISOString().slice(0,10);}
+  if([0,6].includes(new Date(b.issue+'T00:00:00Z').getUTCDay())||c.holidays.has(b.issue))continue;
+  const input={buy:b.issue,sell:sale,investment:1e6,mode:'primary'};
+  const x=decisionYields(b,c.holidays,input,3);
+  assert.ok(x.breakeven&&x.target,b.symbol);
+  assert.ok(x.target[0]<x.breakeven[0],b.symbol);
+  assert.ok(Math.abs(decisionYields(b,c.holidays,input,0).target[0]-x.breakeven[0])<1e-8);
+  const a=calculateScenarios(b,c.holidays,{...input,yield:x.breakeven[0]}).map(r=>r.result.profit);
+  assert.ok(Math.abs(Math.min(...a))<.001,b.symbol+' breakeven');
+  const npvs=calculateScenarios(b,c.holidays,{...input,yield:x.target[0]}).map(({result:r})=>
+    r.flows.reduce((sum,f)=>sum+f.amount/(1.03**((f.date-day(b.issue))/365)),0));
+  assert.ok(Math.abs(Math.min(...npvs))<.001,b.symbol+' target');
+  assert.ok(x.sensitivity.every((r,i,arr)=>i===0||r.net[0]<arr[i-1].net[0]),b.symbol+' sensitivity');
+  assert.ok(x.sensitivity.find(x=>x.shiftBp===0).profit[0]>=-.001);
+  count++;
+ }
+ assert.equal(count,c.series.filter(x=>x.status==='verified').length,'all verified series exercised');
+});
+test('decision works without market or user yield and validates invalid targets, dates and redemption',async()=>{
+ const {decisionYields}=await import('../site/market.mjs');
+ const c=validateCatalog(JSON.parse(fs.readFileSync(new URL('../data/bonds.json',import.meta.url))));
+ const b=c.series.find(x=>x.symbol==='RBP36OA');
+ const input={buy:b.issue,sell:'2027-04-26',investment:1e6,mode:'primary',yield:NaN};
+ const d=decisionYields(b,c.holidays,input,3);
+ assert.deepEqual(d,decisionYields(b,c.holidays,{...input,yield:50},3));
+ for(const t of [NaN,Infinity,-100,100.01])assert.throws(()=>decisionYields(b,c.holidays,input,t));
+ for(const sell of [b.issue,b.maturity,'2027-01-01'])assert.throws(()=>decisionYields(b,c.holidays,{...input,sell},3));
+});
+
+test('unknown XI and secondary purchases use the minimum root across valid cash-flow scenarios',async()=>{
+ const {decisionYields}=await import('../site/market.mjs');
+ const {calculateScenarios}=await import('../site/engine.mjs');
+ const c=validateCatalog(JSON.parse(fs.readFileSync(new URL('../data/bonds.json',import.meta.url))));
+ const b=c.series.find(x=>x.symbol==='RBP36OA');
+ const input={buy:'2027-04-27',sell:'2027-06-28',mode:'secondary',entryMode:'yield',entryQuote:2.4,investment:1e6};
+ const d=decisionYields(b,c.holidays,input,3);
+ assert.equal(d.caseCount,3);
+ assert.ok(d.breakeven[0]<=d.breakeven[1]);
+ const cases=calculateScenarios(b,c.holidays,{...input,yield:d.breakeven[0]});
+ assert.ok(cases.every(x=>x.result.profit>=-.001));
+ assert.ok(Math.abs(Math.min(...cases.map(x=>x.result.profit)))<.001);
+ assert.ok(cases.some(x=>x.result.profit>0));
+});

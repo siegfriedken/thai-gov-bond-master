@@ -112,5 +112,30 @@ export function valueExit(bond,holidays,input,yieldPct) {
   const rows=calculateScenarios(bond,holidays,{...input,yield:yieldPct}).map(x=>x.result);
   const range = getter=>[Math.min(...rows.map(getter)),Math.max(...rows.map(getter))];
   return {yieldPct,net:range(x=>x.net),total:range(x=>x.netReceived),profit:range(x=>x.profit),
-    breakeven:range(x=>x.breakeven),dv01:range(x=>x.dv01),rows};
+    breakeven:rows.every(x=>Number.isFinite(x.breakeven))?range(x=>x.breakeven):[],dv01:range(x=>x.dv01),rows};
+}
+
+/** Required all-in exit yields, independent of any auction or market feed.
+ * A zero yield is used solely to initialise the engine's cash-flow functions.
+ * Never treat it as a market reference or include dealer spreads twice.
+ */
+export function decisionYields(bond,holidays,input,targetAnnualPct=3) {
+  if(!Number.isFinite(targetAnnualPct)||targetAnnualPct<=-100||targetAnnualPct>100)
+    throw Error('กรอกผลตอบแทนต่อปีมากกว่า −100% และไม่เกิน 100%');
+  const cases=calculateScenarios(bond,holidays,{...input,yield:0});
+  if(cases.some(x=>x.result.redemption)) throw Error('ถือจนครบกำหนด ไม่ต้องกำหนด Yield ขาย');
+  const range=values=>values.every(Number.isFinite)?[Math.min(...values),Math.max(...values)]:null;
+  const breakeven=range(cases.map(x=>x.result.breakeven));
+  const target=range(cases.map(x=>x.result.targetYield(targetAnnualPct/100)));
+  // The lowest root is the conservative ceiling across the possible XI outcomes.
+  // Round down to the precision shown to the user, never above the ceiling.
+  const anchor=breakeven?Math.floor(breakeven[0]*10000)/10000:null;
+  const sensitivity=anchor===null?[]:[-50,-25,0,25,50].map(shiftBp=>{
+    const yieldPct=anchor+shiftBp/100;
+    if(yieldPct< -20||yieldPct>100)return null;
+    const nets=cases.map(x=>x.result.netAtYield(yieldPct));
+    const profits=cases.map((x,i)=>nets[i]+x.result.couponBefore+x.result.couponAfter-x.result.investment);
+    return {shiftBp,yieldPct,net:range(nets),profit:range(profits)};
+  }).filter(Boolean);
+  return {breakeven,target,anchor,sensitivity,caseCount:cases.length,targetAnnualPct};
 }

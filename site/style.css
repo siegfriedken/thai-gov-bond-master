@@ -187,3 +187,13 @@ footer span { margin-left: 6px; }
 .mark-card dl { margin:9px 0; }
 .mark-card .secondary { width:100%; margin-top:7px; }
 .mark-card .text-button { min-height:44px; padding-left:0; }
+
+/* Decision mode: no market-feed dependency, compact mobile-first table. */
+.decision-target { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:16px 0 8px; }
+.decision-target label { flex:1 1 145px; font-weight:650; }
+.decision-target input { width:96px; max-width:100%; }
+#decision-sensitivity h3 { font-size:1rem; margin:16px 0 4px; }
+.decision-table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; font-size:clamp(.75rem,3.2vw,.88rem); }
+.decision-table th,.decision-table td { padding:8px 3px; text-align:right; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+.decision-table th:first-child,.decision-table td:first-child { text-align:left; width:25%; }
+.decision-anchor { font-weight:750; background:#dcebdd; }

@@ -148,11 +148,37 @@
     </div>
 
     <section class="panel ref-panel" id="ref-panel" role="tabpanel" aria-labelledby="ref-tab">
-      <h2 id="market-heading" tabindex="-1">ถ้าขายตามวันที่เลือก จะได้เงินเท่าไร?</h2>
+      <h2 id="market-heading" tabindex="-1">ขายที่ Yield เท่าไรถึงจะคุ้ม?</h2>
       <p id="ref-context" class="caption"></p>
       <p id="market-status" class="caption">กำลังโหลดข้อมูลตลาด…</p>
       <p id="market-warning" class="note" hidden></p>
       <div id="market-model" hidden>
+        <section class="mark-card" id="decision-card" aria-label="Yield ที่ต้องขายให้ได้">
+          <p class="mark-title">Yield ขายสูงสุดที่ยังคุ้มทุน</p>
+          <p class="mark-result" id="decision-breakeven" aria-live="polite">—</p>
+          <p class="caption">ขายที่ Yield นี้หรือต่ำกว่า: เงินขายรวมดอกเบี้ยหลังภาษีไม่น้อยกว่าเงินลงทุน ตามสมมติฐานของคุณ</p>
+          <div class="decision-target">
+            <label for="decision-target">อยากได้ผลตอบแทนสุทธิต่อปี (%)</label>
+            <input id="decision-target" type="number" value="3" max="100" step="any" inputmode="decimal">
+          </div>
+          <div id="decision-results" aria-live="polite" hidden>
+            <p class="mark-title">ต้องขายที่ Yield ไม่เกิน</p>
+            <p class="mark-result" id="decision-target-yield">—</p>
+            <p id="decision-rights" class="caption" hidden>ยังไม่ทราบสิทธิรับดอกเบี้ยบางงวด</p>
+            <p class="caption">ทั้งสองค่าเป็น Yield รับซื้อรวมส่วนต่างผู้รับซื้อแล้ว ไม่ใช่ Yield ตลาดหรือการคาดการณ์</p>
+            <section id="decision-sensitivity" hidden>
+              <h3>ถ้าได้ Yield รอบจุดคุ้มทุน</h3>
+              <p class="caption">จำลอง ±0.25% และ ±0.50% · หลังภาษีและค่าธรรมเนียมตามที่ระบุ</p>
+              <table class="decision-table">
+                <thead><tr><th scope="col">Yield ขาย</th><th scope="col">เงินขายสุทธิ</th><th scope="col">กำไร/ขาดทุนรวม</th></tr></thead>
+                <tbody id="decision-rows"></tbody>
+              </table>
+            </section>
+          </div>
+          <p id="decision-error" class="error" role="alert" hidden></p>
+        </section>
+        <details class="market-more" id="market-reference-details">
+          <summary>มี Yield ตลาด? เปรียบเทียบเงินที่จะขายได้</summary>
         <section id="market-mark-card" class="mark-card" aria-live="polite" aria-label="Yield ที่ใช้ตีราคา">
           <p id="market-mark-title" class="mark-title">Yield ที่ใช้ Mark (จำลอง)</p>
           <p id="market-mark-value" class="mark-result">—</p>
@@ -181,7 +207,7 @@
             <label>Yield ตลาดอ้างอิง (%)<input id="market-manual" type="number" min="-10" max="30" step="any" inputmode="decimal" placeholder="เช่น 1.90"><small>กรอก Yield พันธบัตรรัฐบาลที่อายุใกล้เคียง ไม่รวมส่วนต่างผู้รับซื้อ</small></label>
           </div>
           <div id="market-curve-wrap" hidden>
-            <small>กรอกสองจุดจากข้อมูลวันเดียวกันที่คร่อมอายุคงเหลือ ระบบคำนวณค่าระหว่างสองจุดให้</small>
+            <small>กรอกสองจุดจากข้อมูลวันเดียวกันที่คร่อมอายุคงเหลือ ระบบคำนวณค่าระหว่างสองจุดให้ · <a href="https://www.thaibma.or.th/EN/Market/YieldCurve/Government.aspx" target="_blank" rel="noopener noreferrer">เปิด Yield Curve ของ ThaiBMA</a></small>
             <div class="fields">
               <label>อายุจุดแรก (ปี)<input id="market-low-years" type="number" min="0.001" max="100" step="any" inputmode="decimal"></label>
               <label>Yield จุดแรก (%)<input id="market-low-yield" type="number" min="-10" max="30" step="any" inputmode="decimal"></label>
@@ -243,6 +269,7 @@
           <p class="caption">เงินขายสุทธิ (ยังไม่รวมดอกเบี้ยที่รับแยก) ใช้ข้อมูลตลาดเดิม</p>
           <div id="market-markup-grid"></div>
         </details>
+        </details>
       </div>
       <details class="market-more" id="quote-section">
       <summary>มีข้อเสนอซื้อจริงแล้ว? เทียบราคาของแต่ละเจ้า</summary>
@@ -299,6 +326,6 @@
       </div>
     </details>
   </main>
-  <footer class="wrap">Thai Government Bond Calculator <span>V4.2.2.1</span></footer>
+  <footer class="wrap">Thai Government Bond Calculator <span>V4.2.3</span></footer>
 </body>
 </html>
