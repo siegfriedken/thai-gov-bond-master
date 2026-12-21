@@ -1,5 +1,5 @@
 // BOT primary auction proxy. Never label it a retail bid or a forward curve.
-import { day, iso, calculateScenarios } from './engine.mjs';
+import { day, iso, calculateScenarios, xirr } from './engine.mjs';
 export const BOT_AUCTION = 'https://www.bot.or.th/en/our-services/bond-and-debt-securities-services/DebtSecurities-Auction-Schedule-and-Result.html';
 const SOURCE_PREFIX = 'https://www.bot.or.th/content/dam/bot/debt-securities/bond-managment-team/e-bidding/AuctionResult';
 export const bangkokToday = (now = new Date()) => new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Bangkok'}).format(now);
@@ -46,6 +46,30 @@ export function marketReference(data, residualYears, asOf = bangkokToday()) {
   return nearest ? {...nearest, remaining:tenor(nearest), ageDays:day(asOf)-day(nearest.auction)} : null;
 }
 
+// A successful source check is not a new price. Old auction data must be explicitly selected.
+export const MAX_AUTO_AUCTION_AGE = 7;
+export function auctionYield(reference, allowHistorical = false) {
+  return reference && Number.isFinite(reference.ageDays) && reference.ageDays >= 0 &&
+    reference.ageDays <= (allowHistorical ? 45 : MAX_AUTO_AUCTION_AGE) &&
+    validRate(reference.yieldPct) ? reference.yieldPct : null;
+}
+
+// Inputs are user-supplied, same-date indicative market yields, not an official feed.
+export function interpolateYield(target, lowYears, lowYield, highYears, highYield) {
+  if (![target,lowYears,highYears].every(Number.isFinite) ||
+      lowYears <= 0 || highYears > 100 || lowYears >= highYears ||
+      target < lowYears || target > highYears || !validRate(lowYield) || !validRate(highYield))
+    throw Error('กรอก Yield สองช่วงอายุที่คร่อมอายุคงเหลือ ณ วันขาย (ไม่ประมาณนอกช่วง)');
+  return lowYield + (highYield-lowYield)*(target-lowYears)/(highYears-lowYears);
+}
+
+export function marketInputDate(value, today) {
+  if (!value) return null;
+  if (!exactDate(value) || !exactDate(today) || value > today)
+    throw Error('วันที่ของ Yield ต้องเป็นวันที่จริงและไม่เกินวันนี้');
+  return {date:value, ageDays:day(today)-day(value)};
+}
+
 const quantile = (sorted, q) => {
   const index = q*(sorted.length-1), low=Math.floor(index), weight=index-low;
   return sorted[low]*(1-weight)+sorted[Math.min(low+1,sorted.length-1)]*weight;
@@ -84,9 +108,49 @@ export function exitYield({referenceYield, marketShiftBp=0, liquidityBp=0, deale
   return y;
 }
 
+const finiteRange=values=>values.length&&values.every(Number.isFinite)?[Math.min(...values),Math.max(...values)]:null;
+
 export function valueExit(bond,holidays,input,yieldPct) {
   const rows=calculateScenarios(bond,holidays,{...input,yield:yieldPct}).map(x=>x.result);
-  const range = getter=>[Math.min(...rows.map(getter)),Math.max(...rows.map(getter))];
+  const range = getter=>finiteRange(rows.map(getter));
   return {yieldPct,net:range(x=>x.net),total:range(x=>x.netReceived),profit:range(x=>x.profit),
-    breakeven:range(x=>x.breakeven),dv01:range(x=>x.dv01),rows};
+    holding:range(x=>x.holdingReturn),annual:range(x=>x.annualReturn),
+    breakeven:range(x=>x.breakeven)??[],dv01:range(x=>x.dv01),rows};
+}
+
+/** Required all-in exit yields, independent of any auction or market feed.
+ * A zero yield is used solely to initialise the engine's cash-flow functions.
+ * Never treat it as a market reference or include dealer spreads twice.
+ */
+export function decisionYields(bond,holidays,input,targetAnnualPct=3) {
+  if(!Number.isFinite(targetAnnualPct)||targetAnnualPct<=-100||targetAnnualPct>100)
+    throw Error('กรอกผลตอบแทนต่อปีมากกว่า −100% และไม่เกิน 100%');
+  const cases=calculateScenarios(bond,holidays,{...input,yield:0});
+  if(cases.some(x=>x.result.redemption)) throw Error('ถือจนครบกำหนด ไม่ต้องกำหนด Yield ขาย');
+  const range=finiteRange;
+  const breakeven=range(cases.map(x=>x.result.breakeven));
+  const target=range(cases.map(x=>x.result.targetYield(targetAnnualPct/100)));
+  // The lowest root is the conservative ceiling across the possible XI outcomes.
+  // Round down to the precision shown to the user, never above the ceiling.
+  const anchor=breakeven?Math.floor(breakeven[0]*10000)/10000:null;
+  // Reprice only the sale cash flow. Coupon amounts, dates, taxes and XI
+  // entitlements stay exactly as in the verified calculation engine.
+  const simulate=yieldPct=>{
+    if(yieldPct< -20||yieldPct>100)return null;
+    const outcomes=cases.map(({result:r})=>{
+      const net=r.netAtYield(yieldPct);
+      const total=net+r.couponBefore+r.couponAfter;
+      const flows=r.flows.map(f=>f.type==='sell'?{...f,amount:net}:f);
+      return {net,total,profit:total-r.investment,holding:total/r.investment-1,annual:xirr(flows)};
+    });
+    const values=key=>range(outcomes.map(r=>r[key]));
+    return {yieldPct,net:values('net'),total:values('total'),profit:values('profit'),
+      holding:values('holding'),annual:values('annual')};
+  };
+  const sensitivity=anchor===null?[]:[-50,-25,0,25,50].map(shiftBp=>{
+    const scenario=simulate(anchor+shiftBp/100);
+    return scenario?{...scenario,shiftBp}:null;
+  }).filter(Boolean);
+  const targetScenario=target?simulate(Math.floor(target[0]*10000)/10000):null;
+  return {breakeven,target,anchor,sensitivity,targetScenario,caseCount:cases.length,targetAnnualPct};
 }

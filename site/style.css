@@ -175,3 +175,85 @@ footer span { margin-left: 6px; }
   #calculator > .fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   #calculator input[type=date] { padding:10px 8px; font-size:.95rem; }
 }
+
+/* Mark summary: current assumption and dated historical illustration are visually distinct. */
+.mark-card { border:1px solid #b8cdbd; border-radius:14px; padding:14px; margin:12px 0; background:#edf5ec; }
+.mark-card[data-state=historical-preview] { background:#fff8e4; border-color:#c9b67c; }
+.mark-card[data-state=empty] { background:#f6f7f3; }
+.mark-title { font-size:.92rem; font-weight:700; margin:0; }
+.mark-result { font-size:clamp(1.8rem,8vw,2.45rem); font-weight:800; font-variant-numeric:tabular-nums; line-height:1.2; margin:8px 0; color:var(--green); }
+.mark-card[data-state=historical-preview] .mark-result { color:#79531c; }
+.mark-card .caption { margin:5px 0; overflow-wrap:anywhere; }
+.mark-card dl { margin:9px 0; }
+.mark-card .secondary { width:100%; margin-top:7px; }
+.mark-card .text-button { min-height:44px; padding-left:0; }
+
+/* Decision mode: no market-feed dependency, compact mobile-first table. */
+.decision-target { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:16px 0 8px; }
+.decision-target label { flex:1 1 145px; font-weight:650; }
+.decision-target input { width:96px; max-width:100%; }
+#decision-sensitivity h3 { font-size:1rem; margin:16px 0 4px; }
+.decision-table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; font-size:clamp(.75rem,3.2vw,.88rem); }
+.decision-table th,.decision-table td { padding:8px 3px; text-align:right; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+.decision-table th:first-child,.decision-table td:first-child { text-align:left; width:25%; }
+.decision-anchor { font-weight:750; background:#dcebdd; }
+
+/* Keep money legible while changing its magnitude on small screens. */
+#investment { font-size:1.1rem; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.015em; }
+#investment::selection { color:#fff; background:var(--green); }
+
+/* Net investment returns are distinct from the all-in exit yield. */
+.target-return-card { background:#fff; border:1px solid #c8dacf; border-radius:12px; padding:12px; margin:14px 0 8px; }
+.return-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:10px 0; }
+.return-pair > div { display:block; min-width:0; padding:10px 8px; border:1px solid #d2e0d5; border-radius:10px; background:#f5f8f3; }
+.return-pair dt { font-size:.78rem; font-weight:650; line-height:1.35; }
+.return-pair dd { text-align:left; margin:6px 0 3px; color:var(--green); font-size:clamp(1.05rem,4.2vw,1.55rem); font-weight:800; line-height:1.25; overflow-wrap:anywhere; }
+.return-pair small { font-size:.68rem; line-height:1.4; }
+.summary .return-pair > div,.exit-result .return-pair > div { background:#233e34; border-color:#4c685b; }
+.summary .return-pair dd,.exit-result .return-pair dd { color:var(--lime); }
+.summary .return-pair small,.exit-result .return-pair small { color:#d7e5db; }
+.exit-result .return-pair dd { font-size:clamp(1.05rem,4.2vw,1.55rem); }
+.market-card .return-pair > div { padding:7px; }
+.market-card .return-pair dd { font-size:1rem; }
+.decision-rate-row td { font-weight:700; border-bottom:0; }
+.decision-cash-row td:first-child { text-align:left; font-size:.72rem; color:var(--muted); padding:2px 4px 9px; border-top:0; border-bottom:1px solid var(--line); font-weight:450; line-height:1.4; }
+.decision-table th:first-child,.decision-rate-row td:first-child { width:25%; }
+
+.return-kicker { font-size:.8rem; font-weight:650; margin:14px 0 2px; }
+
+/* One-screen experience: the optional sell yield chooses the single result. */
+.compact-intro { display:flex; gap:10px; align-items:center; padding:14px 0; }
+.compact-intro .mark { flex:0 0 32px; height:32px; width:32px; }
+.compact-intro h1 { font-size:clamp(1.25rem,4vw,1.85rem); margin:0; letter-spacing:-.02em; }
+.compact-intro p { font-size:.78rem; margin:2px 0 0; }
+.form-panel h2 { margin-bottom:5px; }
+.catalog-status { margin:0 0 8px; }
+.compact-ref { margin-top:0; }
+#calc-panel:not([hidden]) + .compact-ref { margin-top:10px; }
+.decision-summary .total { font-size:clamp(1.45rem,5.2vw,2.2rem); margin:6px 0 10px; }
+.decision-summary #decision-return-context { margin:4px 0; color:#d7e5db; }
+.decision-money { gap:8px!important; }
+.decision-money > div { padding:5px 0; min-width:0; }
+.decision-money dd { overflow-wrap:anywhere; font-size:clamp(.9rem,3.6vw,1.1rem); }
+.decision-summary .return-pair { margin:8px 0; }
+.yield-thresholds { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:12px 0 2px; }
+.yield-thresholds > div { padding:8px; border:1px solid #4c685b; border-radius:9px; }
+.yield-thresholds span { font-size:.75rem; display:block; color:#d7e5db; }
+.yield-thresholds strong { display:block; font-size:1.12rem; color:white; overflow-wrap:anywhere; }
+.decision-summary .decision-target { margin:9px 0 2px; }
+.decision-summary .decision-target label { font-size:.8rem; }
+.decision-summary .decision-target input { margin:0; width:86px; min-height:40px; padding:5px 8px; }
+.decision-summary .caption { margin:5px 0; }
+.decision-summary .error { color:#ffb6ad; }
+.compact-sensitivity { border-top:1px solid #4c685b; padding-top:7px; margin-top:7px; }
+.compact-sensitivity summary,.compact-tools > summary,.breakdown > summary { font-weight:700; cursor:pointer; min-height:44px; padding:9px 0; }
+.compact-sensitivity .decision-table { border-color:#4c685b; }
+.compact-sensitivity .decision-table td,.compact-sensitivity .decision-table th { border-color:#4c685b; }
+.compact-sensitivity .decision-cash-row td { color:#d7e5db; }
+.compact-sensitivity .decision-anchor { background:#29473b; }
+.compact-tools { margin-top:10px; padding-top:8px; padding-bottom:8px; }
+.breakdown { margin-top:10px; padding-top:8px; padding-bottom:8px; }
+#advanced { margin-top:10px; }
+.summary .scenarios button { font-size:.78rem; padding:6px; min-height:40px; }
+.summary .scenarios button[aria-pressed=true] { color:#142d28; background:#ddf5a7; border-color:#ddf5a7; }
+@media(max-width:769px){.compact-intro { padding:12px 0; }.workspace{margin-top:10px;gap:10px;}}
