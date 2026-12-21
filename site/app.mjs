@@ -12,6 +12,66 @@ const number = id => {
   const input = el(id).value.trim().replace(/,/g, '').replace(/[๐-๙]/g, digit => '๐๑๒๓๔๕๖๗๘๙'.indexOf(digit));
   return /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(input) ? Number(input) : NaN;
 };
+// Format the amount as text instead of coercing to Number, preserving cents,
+// partially typed decimals and the caret while thousands separators move.
+const investmentInput = el('investment');
+function formatInvestment() {
+  const value = investmentInput.value;
+  const start = investmentInput.selectionStart ?? value.length;
+  const end = investmentInput.selectionEnd ?? start;
+  const direction = investmentInput.selectionDirection;
+  const raw = value.replace(/,/g, '').replace(/[๐-๙]/g, digit => '๐๑๒๓๔๕๖๗๘๙'.indexOf(digit));
+  // Do not silently turn malformed values (such as 10abc) into valid money.
+  if (!/^\d*(?:\.\d*)?$/.test(raw)) return;
+  const [whole, fraction] = raw.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') +
+    (fraction === undefined ? '' : '.' + fraction);
+  if (grouped === value) return;
+  const position = offset => {
+    const count = value.slice(0, offset).replace(/,/g, '').length;
+    let index = 0, seen = 0;
+    while (index < grouped.length && seen < count) {
+      if (grouped[index++] !== ',') seen++;
+    }
+    return index;
+  };
+  investmentInput.value = grouped;
+  investmentInput.setSelectionRange(position(start), position(end), direction ?? 'none');
+}
+investmentInput.addEventListener('input', event => {
+  if (!event.isComposing) formatInvestment();
+});
+investmentInput.addEventListener('compositionend', formatInvestment);
+// Backspace/delete at a separator should remove a digit in one gesture.
+investmentInput.addEventListener('beforeinput', event => {
+  if (!event.cancelable || event.isComposing) return;
+  const {value, selectionStart:start, selectionEnd:end} = investmentInput;
+  if (start === null || start !== end) return;
+  const backward = event.inputType === 'deleteContentBackward' && value[start-1] === ',' && /\d/.test(value[start-2] ?? '');
+  const forward = event.inputType === 'deleteContentForward' && value[start] === ',' && /\d/.test(value[start+1] ?? '');
+  if (!backward && !forward) return;
+  event.preventDefault();
+  investmentInput.setRangeText('', backward ? start-2 : start, backward ? start : start+2, 'start');
+  formatInvestment();
+  investmentInput.dispatchEvent(new Event('input', {bubbles:true}));
+});
+// Selecting the original amount on first focus makes replacing it one step.
+// Subsequent clicks in the focused field still allow normal caret placement.
+let firstMoneyClick = false;
+investmentInput.addEventListener('mousedown', () => {
+  firstMoneyClick = document.activeElement !== investmentInput;
+});
+investmentInput.addEventListener('focus', () => investmentInput.select());
+investmentInput.addEventListener('mouseup', event => {
+  if (!firstMoneyClick) return;
+  firstMoneyClick = false;
+  event.preventDefault();
+  investmentInput.select();
+});
+investmentInput.addEventListener('blur', () => {
+  firstMoneyClick = false;
+  formatInvestment();
+});
 const WITHHOLDING = 'https://www.rd.go.th/43377.html';
 const REGISTRAR = 'https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html';
 const THAIBMA = 'https://www.thaibma.or.th/Doc/convention/StandardFormular/2-1convention_formula.pdf';

@@ -197,3 +197,7 @@ footer span { margin-left: 6px; }
 .decision-table th,.decision-table td { padding:8px 3px; text-align:right; border-top:1px solid var(--line); overflow-wrap:anywhere; }
 .decision-table th:first-child,.decision-table td:first-child { text-align:left; width:25%; }
 .decision-anchor { font-weight:750; background:#dcebdd; }
+
+/* Keep money legible while changing its magnitude on small screens. */
+#investment { font-size:1.1rem; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.015em; }
+#investment::selection { color:#fff; background:var(--green); }
