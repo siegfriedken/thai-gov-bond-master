@@ -83,15 +83,35 @@
       "sourceErrors": 0,
       "restricted": 10,
       "publishedRevision": 2
+    },
+    "5992799": {
+      "runId": "50755744331",
+      "checkedAt": "2026-12-21T07:58:38.609Z",
+      "healthy": true,
+      "deep": false,
+      "production": {
+        "ok": true,
+        "site": {
+          "ok": true
+        },
+        "catalog": {
+          "ok": true,
+          "revision": 2,
+          "series": 22
+        }
+      },
+      "sourceErrors": 0,
+      "restricted": 10,
+      "publishedRevision": 2
     }
   },
   "startSlot": 5992795,
   "summary": {
     "expected": 864,
-    "observed": 4,
-    "healthy": 4,
+    "observed": 5,
+    "healthy": 5,
     "failed": 0,
     "deepHealthy": 0,
-    "lastObservedAt": "2026-12-21T07:53:39.864Z"
+    "lastObservedAt": "2026-12-21T07:58:38.609Z"
   }
 }
