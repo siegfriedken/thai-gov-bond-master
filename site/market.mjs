@@ -46,6 +46,30 @@ export function marketReference(data, residualYears, asOf = bangkokToday()) {
   return nearest ? {...nearest, remaining:tenor(nearest), ageDays:day(asOf)-day(nearest.auction)} : null;
 }
 
+// A successful source check is not a new price. Old auction data must be explicitly selected.
+export const MAX_AUTO_AUCTION_AGE = 7;
+export function auctionYield(reference, allowHistorical = false) {
+  return reference && Number.isFinite(reference.ageDays) && reference.ageDays >= 0 &&
+    reference.ageDays <= (allowHistorical ? 45 : MAX_AUTO_AUCTION_AGE) &&
+    validRate(reference.yieldPct) ? reference.yieldPct : null;
+}
+
+// Inputs are user-supplied, same-date indicative market yields, not an official feed.
+export function interpolateYield(target, lowYears, lowYield, highYears, highYield) {
+  if (![target,lowYears,highYears].every(Number.isFinite) ||
+      lowYears <= 0 || highYears > 100 || lowYears >= highYears ||
+      target < lowYears || target > highYears || !validRate(lowYield) || !validRate(highYield))
+    throw Error('กรอก Yield สองช่วงอายุที่คร่อมอายุคงเหลือ ณ วันขาย (ไม่ประมาณนอกช่วง)');
+  return lowYield + (highYield-lowYield)*(target-lowYears)/(highYears-lowYears);
+}
+
+export function marketInputDate(value, today) {
+  if (!value) return null;
+  if (!exactDate(value) || !exactDate(today) || value > today)
+    throw Error('วันที่ของ Yield ต้องเป็นวันที่จริงและไม่เกินวันนี้');
+  return {date:value, ageDays:day(today)-day(value)};
+}
+
 const quantile = (sorted, q) => {
   const index = q*(sorted.length-1), low=Math.floor(index), weight=index-low;
   return sorted[low]*(1-weight)+sorted[Math.min(low+1,sorted.length-1)]*weight;

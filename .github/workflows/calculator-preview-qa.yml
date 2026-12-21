@@ -1,0 +1,21 @@
+name: Calculator preview QA
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'test/**'
+      - '.github/workflows/calculator-preview-qa.yml'
+permissions:
+  contents: read
+jobs:
+  market-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Node regression tests
+        run: node --test test/*.test.mjs
+      - name: Install test-only browser driver
+        run: python -m pip install --disable-pip-version-check playwright==1.62.0
+      - name: Responsive browser regression
+        run: CHROME_PATH=$(command -v google-chrome) python test/market-ui.py

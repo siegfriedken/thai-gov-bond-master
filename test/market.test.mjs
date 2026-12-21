@@ -84,3 +84,32 @@ test('exact custom fractional dealer mark-up and allowed bounds',()=>{
   assert.ok(Math.abs(exitYield({referenceYield:ref,dealerBp:500})-6.8783)<1e-12);
   for(const dealerBp of [-1,500.01,NaN,Infinity]) assert.throws(()=>exitYield({referenceYield:ref,dealerBp}));
 });
+
+test('auction reference age is independent of a fresh source check',async()=>{
+ const {auctionYield}=await import('../site/market.mjs');
+ const old=marketReference(data,9.5,'2026-12-21');
+ assert.equal(old.ageDays,26);
+ assert.equal(auctionYield(old),null);
+ assert.equal(auctionYield(old,true),1.8783);
+ for(const ageDays of [-1,8,45,46,NaN]) assert.equal(auctionYield({...old,ageDays}),null);
+ assert.equal(auctionYield({...old,ageDays:7}),1.8783);
+ assert.equal(auctionYield({...old,ageDays:45},true),1.8783);
+ assert.equal(auctionYield({...old,ageDays:46},true),null);
+ assert.equal(auctionYield(null,true),null);
+});
+test('user-provided yield curve interpolates within bracket; never extrapolates',async()=>{
+ const {interpolateYield}=await import('../site/market.mjs');
+ // Synthetic QA inputs (not a published market curve).
+ assert.ok(Math.abs(interpolateYield(9.5,9,1.8,10,2)-1.9)<1e-12);
+ assert.ok(Math.abs(exitYield({referenceYield:interpolateYield(9.5,9,1.8,10,2),dealerBp:50})-2.4)<1e-12);
+ assert.equal(interpolateYield(9,9,1.8,10,2),1.8);
+ assert.equal(interpolateYield(10,9,1.8,10,2),2);
+ assert.ok(Math.abs(interpolateYield(9.25,9,2,10,1)-1.75)<1e-12);
+ for(const args of [[8,9,1.8,10,2],[11,9,1.8,10,2],[9,9,1.8,9,2],[9.5,10,1.8,9,2],[9.5,9,NaN,10,2],[9.5,9,1.8,10,31]])assert.throws(()=>interpolateYield(...args));
+});
+test('user-supplied reference dates are optional, actual, not in the future',async()=>{
+ const {marketInputDate}=await import('../site/market.mjs');
+ assert.equal(marketInputDate('', '2026-12-21'),null);
+ assert.deepEqual(marketInputDate('2026-12-18','2026-12-21'),{date:'2026-12-18',ageDays:3});
+ for(const date of ['2026-12-22','2026-02-31','not a date'])assert.throws(()=>marketInputDate(date,'2026-12-21'));
+});

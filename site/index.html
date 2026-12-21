@@ -153,6 +153,30 @@
       <p id="market-status" class="caption">กำลังโหลดข้อมูลตลาด…</p>
       <p id="market-warning" class="note" hidden></p>
       <div id="market-model" hidden>
+        <section class="markup-control" aria-label="ข้อมูล Yield ที่ใช้อ้างอิง">
+          <p class="caption" id="market-tenor"></p>
+          <label for="market-method">ใช้ Yield จากที่ไหน?</label>
+          <select id="market-method">
+            <option value="auto">ผลประมูลล่าสุด (ไม่เกิน 7 วัน)</option>
+            <option value="manual">กรอก Yield ตลาดเอง</option>
+            <option value="curve">คำนวณจาก Yield สองช่วงอายุ</option>
+            <option value="historical">ใช้ผลประมูลเก่าย้อนหลัง</option>
+          </select>
+          <p class="caption"><a href="https://www.thaibma.or.th/EN/Market/YieldCurve/Government.aspx" target="_blank" rel="noopener noreferrer">เปิดดู Yield ตลาดรายวัน (ThaiBMA)</a></p>
+          <div id="market-manual-wrap" hidden>
+            <label>Yield ตลาดอ้างอิง (%)<input id="market-manual" type="number" min="-10" max="30" step="any" inputmode="decimal" placeholder="เช่น 1.90"><small>กรอก Yield พันธบัตรรัฐบาลที่อายุใกล้เคียง ไม่รวมส่วนต่างผู้รับซื้อ</small></label>
+          </div>
+          <div id="market-curve-wrap" hidden>
+            <small>กรอกสองจุดจากข้อมูลวันเดียวกันที่คร่อมอายุคงเหลือ ระบบคำนวณค่าระหว่างสองจุดให้</small>
+            <div class="fields">
+              <label>อายุจุดแรก (ปี)<input id="market-low-years" type="number" min="0.001" max="100" step="any" inputmode="decimal"></label>
+              <label>Yield จุดแรก (%)<input id="market-low-yield" type="number" min="-10" max="30" step="any" inputmode="decimal"></label>
+              <label>อายุจุดที่สอง (ปี)<input id="market-high-years" type="number" min="0.001" max="100" step="any" inputmode="decimal"></label>
+              <label>Yield จุดที่สอง (%)<input id="market-high-yield" type="number" min="-10" max="30" step="any" inputmode="decimal"></label>
+            </div>
+          </div>
+          <label id="market-date-wrap" hidden>วันที่ของ Yield (ถ้าทราบ)<input id="market-date" type="date"><small>ข้อมูลกรอกเองเพื่อจำลอง ไม่ใช่ข้อมูลตลาดที่ระบบยืนยันหรือราคารับซื้อจริง</small></label>
+        </section>
         <section id="market-valuation" class="exit-result" aria-live="polite" hidden>
           <h3>เงินรับทั้งหมดโดยประมาณ หลังภาษี</h3>
           <p class="exit-total" id="market-total"></p>
@@ -193,10 +217,9 @@
           <summary>ข้อมูลอ้างอิงและปรับสมมติฐาน (Advanced)</summary>
           <dl id="market-facts"></dl>
           <p id="market-checked" class="caption"></p>
-          <p class="caption"><a href="https://www.bot.or.th/en/our-services/bond-and-debt-securities-services/DebtSecurities-Auction-Schedule-and-Result.html" target="_blank" rel="noopener">ผลประมูล ธปท.</a> · <button id="market-reload" type="button" class="text-button">โหลดล่าสุด</button></p>
+          <p class="caption"><a href="https://www.bot.or.th/en/our-services/bond-and-debt-securities-services/DebtSecurities-Auction-Schedule-and-Result.html" target="_blank" rel="noopener">ผลประมูล ธปท.</a> · <button id="market-reload" type="button" class="text-button">ตรวจผลประมูลล่าสุด</button></p>
           <div class="fields">
             <label>ส่วนต่างสภาพคล่องเพิ่ม (bp)<input id="market-liquidity" type="number" min="0" max="500" step="any" inputmode="decimal" value="0"><small>กรอกเฉพาะส่วนที่ยังไม่รวมใน Dealer mark-up</small></label>
-            <label>Yield อ้างอิงเอง (%)<input id="market-manual" type="number" min="-10" max="30" step="any" inputmode="decimal" placeholder="เว้นว่างเพื่อใช้ข้อมูล ธปท."><small>เป็นสมมติฐานของคุณ ไม่ใช่ราคา ธปท.</small></label>
           </div>
           <dl id="market-tech"></dl>
           <button id="market-use" type="button" class="secondary" hidden>ดูสูตร ราคา และกระแสเงินสดละเอียด</button>
@@ -262,6 +285,6 @@
       </div>
     </details>
   </main>
-  <footer class="wrap">Thai Government Bond Calculator <span>V4.2.1</span></footer>
+  <footer class="wrap">Thai Government Bond Calculator <span>V4.2.2</span></footer>
 </body>
 </html>
