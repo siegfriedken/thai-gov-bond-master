@@ -366,6 +366,8 @@ function compareQuotes() {
 
 const bpText = v => (v>0?'+':'')+new Intl.NumberFormat('th-TH',{maximumFractionDigits:4}).format(v)+' bp';
 const precisePercent = v => Number.isFinite(v) ? new Intl.NumberFormat('th-TH',{minimumFractionDigits:2,maximumFractionDigits:4}).format(v)+'%' : '—';
+const returnRange = values => values?.length&&values.every(Number.isFinite)
+  ? formattedRange(values,v=>percent(v*100)) : '—';
 const cashRange = values => formattedRange(values, n => new Intl.NumberFormat('th-TH',{maximumFractionDigits:0}).format(n)+' บ.');
 function modelCard(label, model, shift, stress=false) {
   const card=document.createElement('article');
@@ -377,7 +379,9 @@ function modelCard(label, model, shift, stress=false) {
   const profit=document.createElement('p'); profit.className='caption'; profit.textContent='กำไร/ขาดทุน '+cashRange(model.profit);
   const detail=document.createElement('details'); const summary=document.createElement('summary'); summary.textContent='ดูรายละเอียด';
   facts.append(item('Yield ตอนขาย',precisePercent(model.yieldPct)),item('Yield ตลาดเปลี่ยน',bpText(shift)),item('เงินขายสุทธิ',cashRange(model.net)));
-  detail.append(summary,facts); card.append(title,total,profit,detail);
+  const returns=document.createElement('dl');returns.className='return-pair';
+  returns.append(item('ช่วงถือ',returnRange(model.holding)),item('ต่อปี',returnRange(model.annual)));
+  detail.append(summary,facts); card.append(title,total,returns,profit,detail);
   return card;
 }
 
@@ -387,6 +391,7 @@ function renderDecision(input=val()) {
   show('decision-rights',false);
   show('decision-error',false);
   show('decision-sensitivity',false);
+  show('decision-target-scenario',false);
   el('decision-rows').replaceChildren();
   if(bond?.status!=='verified'||input.redeem||input.sell===bond.maturity)return;
   try {
@@ -396,14 +401,27 @@ function renderDecision(input=val()) {
     setText('decision-target-yield',ceiling(d.target));
     setText('decision-rights','ยังไม่ทราบสิทธิรับดอกเบี้ยบางงวด จึงใช้ Yield สูงสุดที่ครอบคลุมทุกกรณีตามสมมติฐาน');
     show('decision-rights',d.caseCount>1);
+    if(d.targetScenario){
+      const x=d.targetScenario;
+      setText('decision-return-context','Yield ขายจำลอง '+precisePercent(x.yieldPct)+' · ลงทุน '+(day(input.sell)-day(input.cashBuy||input.buy))+' วัน · หลังภาษีและค่าธรรมเนียม');
+      setText('decision-holding',returnRange(x.holding));
+      setText('decision-annual',returnRange(x.annual));
+      setText('decision-return-cash','เงินขายสุทธิ '+cashRange(x.net)+' · กำไร/ขาดทุนรวม '+cashRange(x.profit));
+      show('decision-target-scenario',true);
+    }
     if(d.anchor!==null){
       for(const x of d.sensitivity){
-        const tr=document.createElement('tr');
-        for(const value of [precisePercent(x.yieldPct),cashRange(x.net),cashRange(x.profit)]){
+        const tr=document.createElement('tr');tr.className='decision-rate-row';
+        for(const value of [precisePercent(x.yieldPct),returnRange(x.holding),returnRange(x.annual)]){
           const td=document.createElement('td');td.textContent=value;tr.append(td);
         }
-        if(x.shiftBp===0)tr.className='decision-anchor';
-        el('decision-rows').append(tr);
+        if(x.shiftBp===0)tr.classList.add('decision-anchor');
+        const details=document.createElement('tr');details.className='decision-cash-row';
+        if(x.shiftBp===0)details.classList.add('decision-anchor');
+        const td=document.createElement('td');td.colSpan=3;
+        td.textContent='เงินขายสุทธิ '+cashRange(x.net)+' · กำไร/ขาดทุนรวม '+cashRange(x.profit);
+        details.append(td);
+        el('decision-rows').append(tr,details);
       }
       show('decision-sensitivity',d.sensitivity.length>0);
     }
@@ -547,11 +565,10 @@ function renderMarket() {
     const before=base.rows.map(row=>row.couponBefore), after=base.rows.map(row=>row.couponAfter);
     el('market-base').replaceChildren(item('กำไร/ขาดทุนหลังภาษี',cashRange(base.profit)),
       item('เงินขายสุทธิ (เฉพาะวันขาย)',cashRange(base.net)));
-    const annual=base.rows.map(row=>row.annualReturn === null ? null : row.annualReturn*100);
+    setText('market-holding',returnRange(base.holding));
+    setText('market-annual',returnRange(base.annual));
     el('market-breakdown').replaceChildren(item('เงินลงทุน',cashRange(base.rows.map(row=>row.investment))),
-      item('ดอกเบี้ยรับถึงวันขาย',cashRange(before)),item('ดอกเบี้ยที่จะรับหลังขาย',cashRange(after)),
-      item('ผลตอบแทนช่วงถือ',formattedRange(base.rows.map(row=>row.holdingReturn*100),percent)),
-      item('ผลตอบแทนต่อปีหลังภาษี',annual.every(v=>v!==null&&Number.isFinite(v))?formattedRange(annual,percent):'—'));
+      item('ดอกเบี้ยรับถึงวันขาย',cashRange(before)),item('ดอกเบี้ยที่จะรับหลังขาย',cashRange(after)));
     el('market-tech').replaceChildren(item('ที่มาของ Yield ที่ใช้',sourceLabel),item('วันที่ของ Yield ที่ใช้',sourceDate?dateText(sourceDate.date):'ไม่ได้ระบุ'),item('Yield อ้างอิง',precisePercent(sourceYield)),
       item('ส่วนต่างสภาพคล่องสมมติ',bpText(liquidityBp)),item('Dealer mark-up สมมติ',bpText(dealerBp)),
       item('Yield รับซื้อจำลอง',precisePercent(base.yieldPct)),
@@ -676,7 +693,7 @@ function display(index) {
   setText('profit', money(result.profit));
   setText('annual', percent(result.annualReturn === null ? null : result.annualReturn * 100));
   const lastFlow = result.flows.at(-1);
-  setText('result-caption', (label ? label + ' · ' : '') + 'วันรับเงินสุดท้าย ' + dateText(lastFlow.date));
+  setText('result-caption', (label ? label + ' · ' : '') + 'ลงทุน '+(result.sale-result.flows[0].date)+' วัน · วันรับเงินสุดท้าย ' + dateText(lastFlow.date));
   setText('invested', money(result.investment));
   setText('exit-label', result.redemption ? 'เงินต้นไถ่ถอนสุทธิ' : 'เงินขายสุทธิ');
   setText('net-sale', money(result.net));
@@ -910,6 +927,7 @@ el('copy').onclick = async () => {
     'ดอกเบี้ยรับหลังขาย ' + money(report.couponAfter),
     'เงินรับรวมสุทธิ ' + money(report.netReceived),
     'กำไรสุทธิ ' + money(report.profit),
+    'ผลตอบแทนสุทธิช่วงถือ ' + percent(report.holdingReturn * 100),
     'ผลตอบแทนต่อปีหลังภาษี ' + percent(report.annualReturn === null ? null : report.annualReturn * 100),
     'ประมาณการจาก Thai Government Bond Calculator'
   ].join('\n');

@@ -201,3 +201,22 @@ footer span { margin-left: 6px; }
 /* Keep money legible while changing its magnitude on small screens. */
 #investment { font-size:1.1rem; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.015em; }
 #investment::selection { color:#fff; background:var(--green); }
+
+/* Net investment returns are distinct from the all-in exit yield. */
+.target-return-card { background:#fff; border:1px solid #c8dacf; border-radius:12px; padding:12px; margin:14px 0 8px; }
+.return-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:10px 0; }
+.return-pair > div { display:block; min-width:0; padding:10px 8px; border:1px solid #d2e0d5; border-radius:10px; background:#f5f8f3; }
+.return-pair dt { font-size:.78rem; font-weight:650; line-height:1.35; }
+.return-pair dd { text-align:left; margin:6px 0 3px; color:var(--green); font-size:clamp(1.05rem,4.2vw,1.55rem); font-weight:800; line-height:1.25; overflow-wrap:anywhere; }
+.return-pair small { font-size:.68rem; line-height:1.4; }
+.summary .return-pair > div,.exit-result .return-pair > div { background:#233e34; border-color:#4c685b; }
+.summary .return-pair dd,.exit-result .return-pair dd { color:var(--lime); }
+.summary .return-pair small,.exit-result .return-pair small { color:#d7e5db; }
+.exit-result .return-pair dd { font-size:clamp(1.05rem,4.2vw,1.55rem); }
+.market-card .return-pair > div { padding:7px; }
+.market-card .return-pair dd { font-size:1rem; }
+.decision-rate-row td { font-weight:700; border-bottom:0; }
+.decision-cash-row td:first-child { text-align:left; font-size:.72rem; color:var(--muted); padding:2px 4px 9px; border-top:0; border-bottom:1px solid var(--line); font-weight:450; line-height:1.4; }
+.decision-table th:first-child,.decision-rate-row td:first-child { width:25%; }
+
+.return-kicker { font-size:.8rem; font-weight:650; margin:14px 0 2px; }

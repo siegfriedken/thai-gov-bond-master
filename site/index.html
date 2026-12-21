@@ -124,7 +124,11 @@
             <p id="total" class="total"></p>
             <dl class="highlights">
               <div><dt>กำไรสุทธิ</dt><dd id="profit"></dd></div>
-              <div><dt>ผลตอบแทนต่อปีหลังภาษี</dt><dd id="annual"></dd></div>
+            </dl>
+            <p class="return-kicker">ผลตอบแทนสุทธิหลังภาษีและค่าธรรมเนียม</p>
+            <dl class="return-pair" aria-label="ผลตอบแทนสุทธิหลังภาษี">
+              <div><dt>ผลตอบแทนช่วงถือ</dt><dd id="holding"></dd><small>กำไรสุทธิเทียบเงินลงทุน</small></div>
+              <div><dt>ผลตอบแทนต่อปี</dt><dd id="annual"></dd><small>Annualized · ตามวันรับเงินจริง</small></div>
             </dl>
             <p id="result-caption" class="caption"></p>
           </section>
@@ -136,8 +140,7 @@
               <div><dt id="exit-label">เงินขายสุทธิ</dt><dd id="net-sale"></dd></div>
               <div><dt>ดอกเบี้ยรับถึงวันขาย</dt><dd id="coupon-before"></dd></div>
               <div><dt>ดอกเบี้ยรับหลังขาย</dt><dd id="coupon-after"></dd></div>
-              <div><dt>ผลตอบแทนช่วงถือ</dt><dd id="holding"></dd></div>
-            </dl>
+             </dl>
             <p id="warnings" class="note" hidden></p>
             <button id="copy" class="secondary" type="button">คัดลอกผลส่ง LINE</button>
             <p id="copy-status" class="caption" role="status"></p>
@@ -166,11 +169,20 @@
             <p class="mark-result" id="decision-target-yield">—</p>
             <p id="decision-rights" class="caption" hidden>ยังไม่ทราบสิทธิรับดอกเบี้ยบางงวด</p>
             <p class="caption">ทั้งสองค่าเป็น Yield รับซื้อรวมส่วนต่างผู้รับซื้อแล้ว ไม่ใช่ Yield ตลาดหรือการคาดการณ์</p>
+            <section class="target-return-card" id="decision-target-scenario" hidden>
+              <p class="mark-title">ถ้าขายได้ตาม Yield เป้าหมาย</p>
+              <p id="decision-return-context" class="caption"></p>
+              <dl class="return-pair" aria-label="ผลตอบแทนจำลองหลังภาษี">
+                <div><dt>ผลตอบแทนช่วงถือ</dt><dd id="decision-holding">—</dd><small>รวมตลอดช่วงที่ลงทุน</small></div>
+                <div><dt>ผลตอบแทนต่อปี</dt><dd id="decision-annual">—</dd><small>Annualized · ตามวันรับเงินจริง</small></div>
+              </dl>
+              <p id="decision-return-cash" class="caption"></p>
+            </section>
             <section id="decision-sensitivity" hidden>
               <h3>ถ้าได้ Yield รอบจุดคุ้มทุน</h3>
-              <p class="caption">จำลอง ±0.25% และ ±0.50% · หลังภาษีและค่าธรรมเนียมตามที่ระบุ</p>
+              <p class="caption">จำลอง ±25 และ ±50 bp · ผลตอบแทนรวมดอกเบี้ย หลังภาษีและค่าธรรมเนียม · ต่อปีคิดตามวันรับเงินจริง</p>
               <table class="decision-table">
-                <thead><tr><th scope="col">Yield ขาย</th><th scope="col">เงินขายสุทธิ</th><th scope="col">กำไร/ขาดทุนรวม</th></tr></thead>
+                <thead><tr><th scope="col">Yield ขาย</th><th scope="col">ช่วงถือ (%)</th><th scope="col">ต่อปี (%)</th></tr></thead>
                 <tbody id="decision-rows"></tbody>
               </table>
             </section>
@@ -221,6 +233,10 @@
           <h3>เงินรับทั้งหมดโดยประมาณ หลังภาษี</h3>
           <p class="exit-total" id="market-total"></p>
           <p class="estimate-assumption">รวมดอกเบี้ยทุกงวด · สมมติให้ตลาดไม่เปลี่ยนก่อนวันขาย</p>
+          <dl class="return-pair" aria-label="ผลตอบแทนจาก Yield ที่ใช้จำลอง">
+            <div><dt>ผลตอบแทนช่วงถือ</dt><dd id="market-holding">—</dd><small>รวมตลอดช่วงที่ลงทุน</small></div>
+            <div><dt>ผลตอบแทนต่อปี</dt><dd id="market-annual">—</dd><small>Annualized · ตามวันรับเงินจริง</small></div>
+          </dl>
           <dl class="exit-highlights" id="market-base"></dl>
           <p id="market-rights" class="estimate-assumption" hidden></p>
           <details class="result-details">
@@ -326,6 +342,6 @@
       </div>
     </details>
   </main>
-  <footer class="wrap">Thai Government Bond Calculator <span>V4.2.3.1</span></footer>
+  <footer class="wrap">Thai Government Bond Calculator <span>V4.2.3.2</span></footer>
 </body>
 </html>

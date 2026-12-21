@@ -136,6 +136,18 @@ test('decision yields use real schedules, independently meet profit and discount
   assert.ok(Math.abs(Math.min(...npvs))<.001,b.symbol+' target');
   assert.ok(x.sensitivity.every((r,i,arr)=>i===0||r.net[0]<arr[i-1].net[0]),b.symbol+' sensitivity');
   assert.ok(x.sensitivity.find(x=>x.shiftBp===0).profit[0]>=-.001);
+  // Check each displayed percentage against independently evaluated cash flows.
+  for(const scenario of [...x.sensitivity,x.targetScenario]){
+   const expected=calculateScenarios(b,c.holidays,{...input,yield:scenario.yieldPct}).map(x=>x.result);
+   const range=values=>[Math.min(...values),Math.max(...values)];
+   const holding=range(expected.map(r=>(r.net+r.couponBefore+r.couponAfter-r.investment)/r.investment));
+   assert.ok(scenario.holding.every((n,i)=>Math.abs(n-holding[i])<1e-10),b.symbol+' holding');
+   assert.ok(scenario.annual.every((n,i)=>Math.abs(n-range(expected.map(r=>r.annualReturn))[i])<1e-10),b.symbol+' annual');
+   for(const rate of scenario.annual){
+    assert.ok(expected.some(r=>Math.abs(r.flows.reduce((sum,f)=>sum+f.amount/(1+rate)**((f.date-r.flows[0].date)/365),0))<.001),b.symbol+' NPV');
+   }
+  }
+  assert.ok(x.targetScenario.annual[0]>=.03-1e-9,b.symbol+' target actual return');
   count++;
  }
  assert.equal(count,c.series.filter(x=>x.status==='verified').length,'all verified series exercised');
@@ -164,4 +176,18 @@ test('unknown XI and secondary purchases use the minimum root across valid cash-
  assert.ok(cases.every(x=>x.result.profit>=-.001));
  assert.ok(Math.abs(Math.min(...cases.map(x=>x.result.profit)))<.001);
  assert.ok(cases.some(x=>x.result.profit>0));
+ for(const scenario of [...d.sensitivity,d.targetScenario]){
+  const actual=calculateScenarios(b,c.holidays,{...input,yield:scenario.yieldPct}).map(x=>x.result);
+  assert.deepEqual(scenario.holding,[Math.min(...actual.map(r=>r.holdingReturn)),Math.max(...actual.map(r=>r.holdingReturn))]);
+  assert.deepEqual(scenario.annual,[Math.min(...actual.map(r=>r.annualReturn)),Math.max(...actual.map(r=>r.annualReturn))]);
+ }
+});
+test('market comparison exposes both real holding and annualized returns, including loss',async()=>{
+ const c=validateCatalog(JSON.parse(fs.readFileSync(new URL('../data/bonds.json',import.meta.url))));
+ const b=c.series.find(x=>x.symbol==='RBP36OA');
+ const input={buy:b.issue,sell:'2027-04-26',investment:1e6,mode:'primary'};
+ const a=valueExit(b,c.holidays,input,20);
+ assert.ok(a.holding[0]<0 && a.annual[0]<0);
+ assert.deepEqual(a.holding,[Math.min(...a.rows.map(r=>r.holdingReturn)),Math.max(...a.rows.map(r=>r.holdingReturn))]);
+ assert.deepEqual(a.annual,[Math.min(...a.rows.map(r=>r.annualReturn)),Math.max(...a.rows.map(r=>r.annualReturn))]);
 });
