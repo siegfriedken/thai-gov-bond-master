@@ -1,38 +1,32 @@
-# Command Center — เครื่องคำนวณพันธบัตรรัฐบาล
+# Command Center — เครื่องคำนวณพันธบัตรรัฐบาลไทย
 
-**ขั้นที่ต้องใช้บัญชี Owner — เชื่อมตัวตั้งเวลาสำรองใน Apps Script**
+[เปิดเว็บหลัก V4.2.4](https://thai-gov-bond-calculator-siegfriedken-4066.vercel.app/) · [ดูรอบตรวจอัตโนมัติ](https://github.com/siegfriedken/thai-gov-bond-master/actions/workflows/bond-master.yml) · [สถานะล่าสุดจาก Worker](public/status.json) · [ผลสังเกตการณ์ V4.3](worker/soak-v43.json) · [CURRENT_STATE และ NEXT_ACTION](CURRENT_STATE.md)
 
-ตัวตั้งเวลาสำรองเตรียมไว้แล้ว รอการเชื่อมสิทธิจาก GitHub และหลักฐานรันตามเวลาจริง [เปิดวิธีตั้งค่า](ops/apps-script/README.md)
-
-[เปิด V4.1.3 Preview](https://thai-gov-bond-calculator-75lemns6v-siegfriedken-4066.vercel.app/) · [เปิดเว็บหลัก](https://thai-gov-bond-calculator-siegfriedken-4066.vercel.app/) · [ดูเฉพาะรอบที่เริ่มตามตาราง](https://github.com/siegfriedken/thai-gov-bond-master/actions/workflows/bond-master.yml?query=event%3Aschedule)
-
-## สถานะตอนอัปเดตหน้า
-
-ตรวจเมื่อ 16 ธ.ค. 2569 เวลา 09:16 น. ตามเวลาไทย
+## สถานะ ณ 21 ธ.ค. 2569 เวลา 14:38:38 น. (เวลาไทย)
 
 | งาน | สถานะ |
 |---|---|
-| เว็บหลัก | V4.1 เปิดใช้งานที่ URL เดิม |
-| รุ่นล่าสุด | V4.1.3 Preview เปิดได้โดยไม่ล็อกอิน แก้สิทธิรับดอกเบี้ยและเพิ่มแท็บเทียบราคาโดยใช้ Yield รับซื้อ |
-| คุณภาพข้อมูล | ผ่าน 61 เคส รองรับ 22 รุ่น รายการ 6 รายการรอตรวจหลักฐานและยังไม่เผยแพร่เป็นข้อมูลยืนยัน |
-| Bond Master | ตั้ง GitHub Actions ทุก 5 นาที รอบตรวจล่าสุดผ่านเวลา 09:09:18 น. จากการอัปเดตโค้ด ยังไม่พบรอบที่ GitHub เริ่มตามตารางเอง |
-| V5 | รอปิด V4 ก่อนเริ่มระบบพอร์ตสมาชิกและแดชบอร์ด Admin |
+| Calculator | V4.2.4 Production เดิม, 22 รุ่น |
+| V4.3 | เริ่มสังเกตการณ์ 72 ชม. ยังไม่อนุมัติ Production |
+| QA | 83 Node + 255 responsive checks ผ่าน 338/338 |
+| Worker | แก้ probe ที่ใช้ข้อความเว็บเก่า; รอบอัตโนมัติผ่านจริง |
+| Bond Master | Revision 2 ไม่เปลี่ยน; ระงับเผยแพร่ revision ใหม่ระหว่างสังเกตการณ์ |
+| Pending | 6 รายการจาก 4 หน้า ตรวจประเภทแล้ว แต่ยังต้องรักษาหลักฐาน revision |
 | ค่าใช้จ่ายเพิ่ม | 0 บาท |
 
-[ผลรันล่าสุดที่ผ่าน](https://github.com/siegfriedken/thai-gov-bond-master/actions/runs/49696156012) · [สถานะข้อมูลล่าสุดที่ Worker บันทึก](public/status.json)
+[QA log](https://github.com/siegfriedken/thai-gov-bond-master/actions/runs/50752372540) · [รอบอัตโนมัติเริ่มนับ 72 ชม.](https://github.com/siegfriedken/thai-gov-bond-master/actions/runs/50752935726)
 
-## สั่งงานในแชตนี้
+**NEXT_ACTION:** วันที่ 24 ธันวาคม 2569 เวลา 14:45 น. (เวลาไทย) สั่ง “ตรวจ V4.3 Quality Gate จากหลักฐาน 72 ชั่วโมง” หลังสิ้นสุด 14:38:38 น. ตรวจผลอย่างน้อย 856 จาก 864 ช่วง 5 นาที, deep source checks, data integrity, physical Safari/LINE test, notification evidence. ไม่สลับ Production หรือยกเลิก hold ก่อน Owner อนุมัติแยกต่างหาก
+
+## คำสั่งในแชตนี้
 
 | พิมพ์ | ใช้เมื่อ |
 |---|---|
-| `SC` | ต้องการสถานะสด เช็กเว็บหลัก รอบอัตโนมัติ และสิ่งที่ค้าง |
-| `NEXT` | ให้ตรวจและลงมือทำขั้นถัดไปที่ผ่านเงื่อนไข |
-| `PREVIEW` | ต้องการลิงก์รุ่นล่าสุดที่เปิดทดสอบได้ |
-| `QA` | ต้องการผลทดสอบและกรณีที่ยังขาดหลักฐาน |
-| `BUDGET` | ต้องการตรวจค่าใช้จ่ายและข้อจำกัดของแผนฟรี |
+| SC | สถานะสด |
+| QA | ผลทดสอบและข้อจำกัด |
+| NEXT | ดำเนินงานที่ได้รับอนุมัติ |
+| BUDGET | ตรวจค่าใช้จ่ายและข้อจำกัดแผนฟรี |
 
-## เงื่อนไขขึ้นเว็บหลัก
+## Roadmap
 
-GitHub ต้องเริ่มรันตามตารางและจบสำเร็จ จากนั้นตรวจว่าเครื่องคำนวณอ่าน Bond Master ได้และรักษาเงื่อนไขการเข้าถึงแบบไม่ล็อกอิน จึงสลับรุ่นที่ผ่านไปยัง URL เดิมได้ เมื่อเว็บหลักผ่านแล้วจึงเริ่ม V5.0 และทดสอบสิทธิสมาชิกกับ Admin ด้วยบัญชีจำลองก่อนเปิดรับข้อมูลจริง
-
-[Roadmap และเงื่อนไขความเป็นส่วนตัว](README.md#approved-release-order)
+V4.3 Data Reliability → V5.0 Personal Portfolio บันทึกในอุปกรณ์ ไม่สมัครสมาชิก → V5.1 Portfolio Analytics. Membership และ Admin พักไว้. ห้ามเพิ่มหรือยกเลิก Scheduled Task. ไม่ใช้ข้อมูล ThaiBMA แบบอัตโนมัติหากไม่มีสิทธิ; คงช่องกรอกสองช่วง Yield และลิงก์ทางการไว้.
