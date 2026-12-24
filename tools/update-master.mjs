@@ -9,7 +9,7 @@ import { discovery, fingerprint, sourceReader } from './discover.mjs';
 import { refreshMarket } from './update-market.mjs';
 
 import { checkProduction, CATALOG_URL } from './production-health.mjs';
-import { recordSoak } from './soak-v43.mjs';
+import { recordSoak, recordRecoverySoak } from './soak-v43.mjs';
 const ROOT = new URL('../', import.meta.url);
 const toFile = path => fileURLToPath(new URL(path, ROOT));
 const RULES = ['series', 'isin', 'coupon schedule', 'issue and maturity', 'payments',
@@ -350,13 +350,20 @@ export async function runUpdate() {
     }
     if (holdPublication) {
       const before=await readJson('worker/soak-v43.json',null);
-      const soak=recordSoak(before,{now:result.health.lastChecked,runId:process.env.GITHUB_RUN_ID,
+      const observation={now:result.health.lastChecked,runId:process.env.GITHUB_RUN_ID,
         automatic:process.env.GITHUB_EVENT_NAME==='schedule'||!!backupClockRun(process.env),
         healthy:result.health.sourceStatus==='complete'&&production.ok,deep,production,
         sourceErrors:report.errors.concat(errors).length,
         restricted:Object.values(result.health.sources).filter(x=>x.status==='restricted').length,
-        publishedRevision:previous.revision});
+        publishedRevision:previous.revision};
+      const soak=recordSoak(before,observation);
       if(JSON.stringify(before)!==JSON.stringify(soak))await writeJson('worker/soak-v43.json',soak);
+      if (process.env.BOND_V431_RETEST === 'true') {
+        const priorRetest=await readJson('worker/soak-v431.json',null);
+        const retest=recordRecoverySoak(priorRetest,soak,{...observation,
+          automatic:observation.automatic && process.env.GITHUB_RUN_ATTEMPT === '1'});
+        if(JSON.stringify(priorRetest)!==JSON.stringify(retest))await writeJson('worker/soak-v431.json',retest);
+      }
     }
     result.health.probe=production;
     result.health.publicationHeld=holdPublication;
@@ -370,3 +377,4 @@ export async function runUpdate() {
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await runUpdate();
+
