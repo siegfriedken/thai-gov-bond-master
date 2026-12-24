@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {recordRecoverySoak,recordSoak} from '../tools/soak-v43.mjs';
 import {discovery,sourceReader} from '../tools/discover.mjs';
 import {checkProduction,SITE_URL} from '../tools/production-health.mjs';
 const master=JSON.parse(readFileSync(new URL('../data/bonds.json',import.meta.url)));
@@ -58,4 +59,22 @@ test('production transport retries are bounded and never accept redirects or inv
     assert.equal(result.ok,recover);
     assert.equal(count,recover?2:1);
   }
+});
+
+test('retest preserves old observation, starts only after completed original and successful automatic deep run, keeps 99% gate',()=>{
+  const base=Date.parse('2026-12-24T08:00:00Z');
+  const obs=(i,extra={})=>({now:new Date(base+i*300000+1000).toISOString(),runId:String(1000+i),automatic:true,healthy:true,deep:i%12===0,production:{ok:true},sourceErrors:0,restricted:10,publishedRevision:2,...extra});
+  const old=recordSoak(recordSoak(null,obs(-864)),obs(0));
+  const original=JSON.stringify(old);
+  assert.equal(recordRecoverySoak(null,{...old,completedAt:null},obs(0)),null);
+  for(const extra of [{automatic:false},{healthy:false},{deep:false}])assert.equal(recordRecoverySoak(null,old,obs(0,extra)),null);
+  let retest=recordRecoverySoak(null,old,obs(0));
+  assert.equal(retest.phase,'V4.3.1-retest');
+  assert.equal(Date.parse(retest.endsAt)-Date.parse(retest.startedAt),72*3600000);
+  for(let i=1;i<864;i++)if(i>9)retest=recordRecoverySoak(retest,old,obs(i));
+  retest=recordRecoverySoak(retest,old,obs(864));
+  assert.equal(retest.summary.expected,864);
+  assert.equal(retest.summary.healthy,855);
+  assert.equal(retest.summary.coveragePass,false);
+  assert.equal(JSON.stringify(old),original);
 });
