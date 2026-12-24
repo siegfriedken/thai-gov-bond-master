@@ -44,19 +44,25 @@ function runBondMasterClock(event) {
   try {
     const now = Date.now();
     const previous = Number(properties.getProperty(BOND_CLOCK.lastAttemptKey));
-    if (previous > 0 && now - previous < 4 * 60000) return;
+    const slot = Math.floor(now / (BOND_CLOCK.intervalMinutes * 60000));
+    const inCurrentSlot = time => Number.isFinite(time) && time <= now &&
+      Math.floor(time / (BOND_CLOCK.intervalMinutes * 60000)) === slot;
+    if (inCurrentSlot(previous)) return;
     const token = properties.getProperty(BOND_CLOCK.tokenKey);
     if (!token) throw new Error('GitHub token is missing from Script Properties');
-    const status = UrlFetchApp.fetch(BOND_CLOCK.statusUrl, {
+    const status = UrlFetchApp.fetch(BOND_CLOCK.statusUrl + '?slot=' + slot, {
       muteHttpExceptions: true, followRedirects: false, headers: { 'Cache-Control': 'no-cache' }
     });
     if (status.getResponseCode() !== 200) throw new Error('Bond Master health check returned HTTP ' + status.getResponseCode());
     const health = JSON.parse(status.getContentText());
     if (health.schema !== 1) throw new Error('Bond Master health payload has an unexpected schema');
-    const checked = Date.parse(health.lastSuccessfulScheduledCheck);
-    if (Number.isFinite(checked) && checked <= now + 60000 && now - checked < 15 * 60000 &&
+    const scheduled = Date.parse(health.lastSuccessfulScheduledCheck);
+    const backup = Date.parse(health.lastSuccessfulBackupClockCheck);
+    // Coverage is measured in five-minute UTC slots, not a rolling 15-minute window.
+    // Only a confirmed automatic success in this slot can suppress the fallback.
+    if ((inCurrentSlot(scheduled) || inCurrentSlot(backup)) &&
         health.sourceStatus === 'complete' && health.productionOK === true) {
-      console.info('Skipped fallback because GitHub cron is healthy');
+      console.info('Skipped fallback because an automatic check already succeeded in this slot');
       return;
     }
     const ticket = Utilities.getUuid();
@@ -91,3 +97,4 @@ function runBondMasterClock(event) {
     lock.releaseLock();
   }
 }
+
