@@ -10,13 +10,28 @@ const canonical = value => Array.isArray(value) ? value.map(canonical) :
 // redirects, invalid catalogs and catalogs that do not match the repository's trusted revision.
 export async function checkProduction(expected, fetcher = fetch) {
   async function check(url, type, validate) {
-    try {
-      const res = await fetcher(url,{signal:AbortSignal.timeout(8000),redirect:'error',cache:'no-store'});
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let res;
+      try {
+        res = await fetcher(url,{signal:AbortSignal.timeout(8000),redirect:'manual',cache:'no-store'});
+      } catch (err) {
+        const transient = ['TimeoutError','AbortError','TypeError'].includes(err.name);
+        if (attempt === 0 && transient) continue;
+        return {ok:false,reason:err.name==='TimeoutError'?'timeout':err.name==='AbortError'?'aborted':'fetch failed'};
+      }
+      if (attempt === 0 && [502,503,504].includes(res.status)) {
+        await res.body?.cancel();
+        continue;
+      }
       if (!res.ok) return {ok:false,reason:'HTTP '+res.status};
       if (!(res.headers.get('content-type') ?? '').toLowerCase().includes(type))
         return {ok:false,reason:'unexpected content type'};
-      return await validate(res);
-    } catch (err) { return {ok:false,reason:err.name==='TimeoutError'?'timeout':'fetch or validation failed'}; }
+      try { return await validate(res); }
+      catch (err) {
+        // Response parsing and validation failures never qualify for a retry or success.
+        return {ok:false,reason:err instanceof SyntaxError?'invalid JSON':'validation failed'};
+      }
+    }
   }
   const [site,catalog] = await Promise.all([
     check(SITE_URL,'text/html',async res=>{
@@ -37,3 +52,4 @@ export async function checkProduction(expected, fetcher = fetch) {
   ]);
   return {ok:site.ok&&catalog.ok,site,catalog};
 }
+
