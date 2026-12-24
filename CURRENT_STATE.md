@@ -208,3 +208,9 @@ Wait for original observation to finalize naturally; no re-run/backfill. Install
 - Latest official 2570 direct GET at 15:05:55 ICT still HTTP 404, HTML (136356 bytes), not XLSX. Existing worker reported same at 15:03:52 ICT, source partial, productionOK true. No new catalog or data published; V4.3.1 retest remains disabled, no merge and no Production deployment. Budget 0 THB / no additional schedule.
 # NEXT_ACTION
 Confirm next actual timed execution of saved clock and correlated GitHub worker run; wait for official 2570 workbook to be accessible and validate year/header/events in deep check. Only then activate separate V4.3.1 72h observation, retain original 864-slot 99% quality gate and publication hold.
+
+### 15:08:46 ICT — live clock execution verified
+- First post-save Time-Driven Apps Script invocation 15:08:16 ICT completed in 2.471 seconds; cloud log at 15:08:18 recorded GitHub accepted timer ticket 6115e396-50d9-4806-812d-1e2758e051d3, Run 51542404250. GitHub job 159294258299 completed success; public/status.json confirms matching run and ticket, lastSuccessfulBackupClockCheck 15:08:46.723 ICT, sourceStatus complete (normal check), productionOK true, publishedRevision 2, publicationHeld true. https://github.com/siegfriedken/thai-gov-bond-master/actions/runs/51542404250
+- Scheduler installation and initial live execution complete. One execution proves dispatch/worker integration, not the 72-hour reliability threshold. Latest deep official workbook result remains HTTP 404, so no retest start. Retest flag remains false in draft PR, original data and Production unchanged.
+# NEXT_ACTION
+Check BOT 2570 official workbook on next continuation; if downloadable, verify XLSX/year/header/events and successful deep check, then enable separate 72h retest under existing schedule with publication hold intact. No owner intervention now. No new scheduled tasks or Production deployment.
