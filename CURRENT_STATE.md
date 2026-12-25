@@ -214,3 +214,10 @@ Confirm next actual timed execution of saved clock and correlated GitHub worker 
 - Scheduler installation and initial live execution complete. One execution proves dispatch/worker integration, not the 72-hour reliability threshold. Latest deep official workbook result remains HTTP 404, so no retest start. Retest flag remains false in draft PR, original data and Production unchanged.
 # NEXT_ACTION
 Check BOT 2570 official workbook on next continuation; if downloadable, verify XLSX/year/header/events and successful deep check, then enable separate 72h retest under existing schedule with publication hold intact. No owner intervention now. No new scheduled tasks or Production deployment.
+
+## 25 Dec 2026 15:45 ICT — preflight still NO-GO
+- Existing automatic worker last successful backup run 51757259294 at 15:43:37 ICT: normal source check complete, production probe true, publication hold true, revision 2. Native cron last successful 12:46:45 ICT; scheduler-delay incident remains recorded, fallback is working. This normal success does not establish 2570 deep-source coverage.
+- Latest real deep run at 15:04:04 ICT (worker/state.json lastDeepCheck) recorded BOT 2570 HTTP 404 at 15:04:03; 2569 workbook verified OK with unchanged hash a97cc42523b45a3cca05d385c7c97000731387efa9d9e14213e3a0ba6e418310. Rechecked direct official linked 2570 GET at 15:44:54 ICT: HTTP 404, HTML 136356 bytes, not XLSX. Official Thai listing still advertises 2570. No new verified calendar data, no inferred XI dates.
+- Original V4.3 observation remains finalized with 807/864 healthy, 26 failed, 31 missing; threshold 856. V4.3.1 candidate QA 90/90 and 255 UI assertions remains valid; unchanged code. Retest disabled; no new schedule, no merge, no Production deployment, additional cost 0 THB.
+# NEXT_ACTION
+Existing worker checks continue. Retest remains blocked until the official 2570 workbook returns valid XLSX, passes year/header/events validation and actual deep check. Then enable isolated 72h retest with publication hold and unchanged >=856/864 gate; verify first actual automatic deep start. No owner intervention required now.
