@@ -49,6 +49,8 @@ jobs:
           BOND_CLOCK_TICKET: ${{ inputs.clock_ticket }}
           # V4.3 quality gate only: keep the verified catalog unchanged until Owner approval.
           BOND_V43_OBSERVE: 'true'
+          # Keep disabled until live BOT workbook and existing backup clock pass QA.
+          BOND_V431_RETEST: 'false'
         run: node tools/update-master.mjs
       - name: Save catalog, backup, queue, and execution heartbeat
         id: publish
@@ -72,3 +74,4 @@ jobs:
             git commit -m 'Record Bond Master notifications'
             git push origin HEAD:main
           fi
+

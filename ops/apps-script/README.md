@@ -13,6 +13,6 @@ Google Apps Script เรียก GitHub Actions ตัวเดิมทุก
 
 จับคู่รหัส `clock_ticket` หรือหมายเลข Run ใน **Executions** ของ Apps Script กับชื่อรายการ `Verify Bond Master · timer …` ใน [GitHub Actions](https://github.com/siegfriedken/thai-gov-bond-master/actions/workflows/bond-master.yml) ตรวจว่าประเภทการรันฝั่ง Google เป็น Trigger และฝั่ง GitHub จบด้วย Success จากนั้นตรวจเวลาและรุ่นข้อมูลใน [Worker status](../../public/status.json) งาน Timer จะปรากฏเป็น `workflow_dispatch` ฝั่ง GitHub เพื่อแยกจาก `schedule` ของ GitHub เอง
 
-ในโหมดสำรองนี้ Trigger เรียก URL สูงสุดสองครั้งต่อรอบและงดเรียก GitHub หากรอบของ GitHub เองผ่านภายใน 15 นาที ตรวจระยะเวลาจริงของ Trigger ก่อนยืนยันว่าใช้โควตาฟรีได้ต่อเนื่อง [โควตา Apps Script](https://developers.google.com/apps-script/guides/services/quotas)
+ในโหมดสำรองนี้ Trigger เรียก URL สูงสุดสองครั้งต่อรอบและงดเรียก GitHub เฉพาะเมื่อมีรอบอัตโนมัติสำเร็จภายในช่วง 5 นาทีเดียวกัน (UTC slot) ไม่ข้ามรอบเพียงเพราะผลสำเร็จยังไม่เกิน 15 นาที ตรวจระยะเวลาจริงของ Trigger ก่อนยืนยันว่าใช้โควตาฟรีได้ต่อเนื่อง [โควตา Apps Script](https://developers.google.com/apps-script/guides/services/quotas)
 
 ถ้าต้องหยุดวิธีสำรอง ให้ลบเฉพาะ Trigger `runBondMasterClock` ใน Apps Script นี้ แล้วเพิกถอนโทเคนจาก GitHub

@@ -53,8 +53,18 @@ function allowedByRobots(text, pathname) {
 
 export function sourceReader(fetcher = fetch, readRobots = true) {
   const robots = new Map(), reads = new Map();
-  const request = url => fetcher(url, { redirect: 'manual', signal: AbortSignal.timeout(7000),
-    headers: { 'User-Agent': 'ThaiGovBondCalculator/4.1.1 (official announcement checker)' } });
+  const request = async url => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await fetcher(url, { redirect: 'manual', signal: AbortSignal.timeout(7000),
+          headers: { 'User-Agent': 'ThaiGovBondCalculator/4.1.1 (official announcement checker)' } });
+        if (attempt === 0 && [502, 503, 504].includes(response.status)) { await response.body?.cancel(); continue; }
+        return response;
+      } catch (error) {
+        if (attempt !== 0 || !['TimeoutError', 'AbortError', 'TypeError'].includes(error.name)) throw error;
+      }
+    }
+  };
   async function policy(url) {
     if (!readRobots) return;
     if (!robots.has(url.origin)) robots.set(url.origin, (async () => {

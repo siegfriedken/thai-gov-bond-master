@@ -37,3 +37,12 @@ export function recordSoak(previous, {now,runId,automatic,healthy,deep,productio
     lastObservedAt:new Date(time).toISOString()};
   return state;
 }
+
+
+// Recovery must preserve the previous record and start only after a deep,
+// successful automatic observation. The existing 864-slot gate is unchanged.
+export function recordRecoverySoak(previous, original, observation) {
+  if (!original?.completedAt) return previous;
+  if (!previous?.startedAt && (!observation.automatic || !observation.healthy || !observation.deep)) return previous;
+  return recordSoak(previous ?? {schema:1,phase:'V4.3.1-retest',startedAt:null,endsAt:null,slots:{}}, observation);
+}
