@@ -3,15 +3,15 @@
   "intervalMinutes": 5,
   "scheduled": true,
   "lastSchedulerRun": "2026-12-25T23:20:40.245Z",
-  "lastChecked": "2026-12-26T00:28:41.812Z",
-  "lastSuccessfulCheck": "2026-12-26T00:28:41.812Z",
+  "lastChecked": "2026-12-26T00:33:38.814Z",
+  "lastSuccessfulCheck": "2026-12-26T00:33:38.814Z",
   "lastSuccessfulScheduledCheck": "2026-12-25T23:20:40.245Z",
   "lastBackupClockRun": {
-    "runId": "51870876465",
-    "ticket": "4d2e6b6a-048e-4e9f-a057-5860a620ca26",
-    "checkedAt": "2026-12-26T00:28:41.812Z"
+    "runId": "51871455095",
+    "ticket": "12dbed75-b7b8-4778-ab1b-09d256fba898",
+    "checkedAt": "2026-12-26T00:33:38.814Z"
   },
-  "lastSuccessfulBackupClockCheck": "2026-12-26T00:28:41.812Z",
+  "lastSuccessfulBackupClockCheck": "2026-12-26T00:33:38.814Z",
   "publishedRevision": 2,
   "sourceStatus": "complete",
   "productionOK": true,
@@ -20,23 +20,23 @@
   "sources": {
     "https://www.pdmo.go.th/th/press-conference": {
       "status": "ok",
-      "hash": "5497da3916188972227ad198f3c0c753d5787773e0692c58af1571b090af9a26",
-      "lastChecked": "2026-12-26T00:28:38.206Z"
+      "hash": "c6c8bdb0f4b67cd03f8f15feb164ae59f3637d20f0a88f49e30a103f8562b668",
+      "lastChecked": "2026-12-26T00:33:34.958Z"
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "status": "ok",
       "hash": "10dd498bd87e0684dd99d2eadc01edc965ddb11751c7c73d99421a7128d98ffb",
-      "lastChecked": "2026-12-26T00:28:34.901Z"
+      "lastChecked": "2026-12-26T00:33:30.637Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/Debt-Securities-Sales-to-Individuals.html": {
       "status": "ok",
-      "hash": "913656771ec06e9ba4025d711bbc7d151b7d9c50319e66d60eb6733cf58f2197",
-      "lastChecked": "2026-12-26T00:28:35.359Z"
+      "hash": "9daacab18e2ad19d160266cf2e5aafa3097abe0fee184b0d21b410936e8ef986",
+      "lastChecked": "2026-12-26T00:33:30.915Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html": {
       "status": "ok",
-      "hash": "f7fd62976515ed8c80956110dda67bee866322d7666512950ab86fa61c0c0d05",
-      "lastChecked": "2026-12-26T00:28:35.322Z"
+      "hash": "45cdb2c86920fb3d3af32ecced4f02f1a2c970b2cc35a7d057d07acbade8e570",
+      "lastChecked": "2026-12-26T00:33:31.067Z"
     },
     "https://ibondx.thaibma.or.th/EN/Shared/Term.aspx": {
       "status": "excluded",
@@ -69,8 +69,8 @@
     },
     "https://www.pdmo.go.th/th/press-conference/4009": {
       "status": "ok",
-      "hash": "4e40894d00690c923ffc2a884f1490374727a70016a0aef74a2bfd58d50e1b97",
-      "lastChecked": "2026-12-26T00:28:41.804Z"
+      "hash": "0cc037fcd4fbd265e1f0a030efd7c4536a8f7f818587e48ddf41bc7bea39648a",
+      "lastChecked": "2026-12-26T00:33:38.804Z"
     },
     "https://apiwebcenter.pdmo.go.th/files/documents/2026/Nov/e954483f-5d9a-4189-bd97-d399de571503.pdf": {
       "status": "restricted",
@@ -129,8 +129,8 @@
     },
     "https://www.pdmo.go.th/th/press-conference/4048": {
       "status": "ok",
-      "hash": "6666276a659e57b34f5bc922290b37661db9c707ba8934dfdef226c09614b808",
-      "lastChecked": "2026-12-26T00:28:39.973Z"
+      "hash": "e5f383275f317418af2c6aa429566f98a9aa56f82609bf43bf2377ae28741621",
+      "lastChecked": "2026-12-26T00:33:36.832Z"
     },
     "https://apiwebcenter.pdmo.go.th/files/documents/2026/Dec/9306a5f7-72e0-4b64-a3f2-763276660a8e.pdf": {
       "status": "restricted",
