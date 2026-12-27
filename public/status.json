@@ -3,40 +3,40 @@
   "intervalMinutes": 5,
   "scheduled": true,
   "lastSchedulerRun": "2026-12-27T16:10:08.624Z",
-  "lastChecked": "2026-12-27T18:18:41.564Z",
+  "lastChecked": "2026-12-27T18:23:40.976Z",
   "lastSuccessfulCheck": "2026-12-27T18:18:41.564Z",
   "lastSuccessfulScheduledCheck": "2026-12-27T16:10:08.624Z",
   "lastBackupClockRun": {
-    "runId": "52151252977",
-    "ticket": "3717697e-21f3-44cb-8c2f-fac193f07d77",
-    "checkedAt": "2026-12-27T18:18:41.564Z"
+    "runId": "52151874762",
+    "ticket": "6dda0520-660d-4b94-8439-5c851144834d",
+    "checkedAt": "2026-12-27T18:23:40.976Z"
   },
   "lastSuccessfulBackupClockCheck": "2026-12-27T18:18:41.564Z",
   "publishedRevision": 2,
-  "sourceStatus": "complete",
+  "sourceStatus": "partial",
   "productionOK": true,
   "pending": 9,
-  "failures": 0,
+  "failures": 1,
   "sources": {
     "https://www.pdmo.go.th/th/press-conference": {
-      "status": "ok",
-      "hash": "a415fcd535dbe8daa240150d61ce5aa599c89532a0dfd989b8e5a53514576fc0",
-      "lastChecked": "2026-12-27T18:18:37.704Z"
+      "status": "unavailable",
+      "lastChecked": "2026-12-27T18:23:40.969Z",
+      "reason": "The operation was aborted due to timeout"
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "status": "ok",
       "hash": "10dd498bd87e0684dd99d2eadc01edc965ddb11751c7c73d99421a7128d98ffb",
-      "lastChecked": "2026-12-27T18:18:33.179Z"
+      "lastChecked": "2026-12-27T18:23:35.122Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/Debt-Securities-Sales-to-Individuals.html": {
       "status": "ok",
-      "hash": "9a9335968962c245b63d9a04d57e308b7f2d118aa3a5949ae81be5e2cff07e33",
-      "lastChecked": "2026-12-27T18:18:33.560Z"
+      "hash": "87df22f4f50702726f8df0e698de13c60c4db86d2facf3905e33962541ab6ec1",
+      "lastChecked": "2026-12-27T18:23:35.441Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html": {
       "status": "ok",
-      "hash": "bb8ad9e7b123e3b32e4b0cd5c5b2c47884a5563cc1e862895315c4f87536f857",
-      "lastChecked": "2026-12-27T18:18:33.463Z"
+      "hash": "ac4676d1b7516b7c838ee201f7f0cceecddfe3d603831b0e82aa2d3d69203afe",
+      "lastChecked": "2026-12-27T18:23:35.398Z"
     },
     "https://ibondx.thaibma.or.th/EN/Shared/Term.aspx": {
       "status": "excluded",
@@ -151,8 +151,8 @@
   },
   "publicationHeld": true,
   "sourceCoverage": {
-    "requiredStatus": "complete",
-    "errors": 0,
+    "requiredStatus": "partial",
+    "errors": 1,
     "restricted": 11
   }
 }
