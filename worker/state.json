@@ -686,24 +686,24 @@
   },
   "checks": {
     "https://www.pdmo.go.th/th/press-conference": {
-      "status": "ok",
-      "hash": "cf3e3ada587874ccf039eb18b956fda1e1b32c80bda030288a9d7cea30777b61",
-      "lastChecked": "2026-12-28T06:43:33.685Z"
+      "status": "unavailable",
+      "lastChecked": "2026-12-28T06:48:43.036Z",
+      "reason": "The operation was aborted due to timeout"
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "status": "ok",
       "hash": "10dd498bd87e0684dd99d2eadc01edc965ddb11751c7c73d99421a7128d98ffb",
-      "lastChecked": "2026-12-28T06:43:29.263Z"
+      "lastChecked": "2026-12-28T06:48:36.540Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/Debt-Securities-Sales-to-Individuals.html": {
       "status": "ok",
       "hash": "c6c5739e2a043c19848de7a84fbdc3ec454768afbbb9e05399b5a6991ec94ce1",
-      "lastChecked": "2026-12-28T06:43:29.520Z"
+      "lastChecked": "2026-12-28T06:48:36.774Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html": {
       "status": "ok",
       "hash": "0568fc5a937fe529c3e9df82d15261bd92a2812b21cb048e99d3e751d2db0eaa",
-      "lastChecked": "2026-12-28T06:43:29.520Z"
+      "lastChecked": "2026-12-28T06:48:36.773Z"
     },
     "https://ibondx.thaibma.or.th/EN/Shared/Term.aspx": {
       "status": "excluded",
@@ -965,17 +965,17 @@
       "eventKey": "2c42267d350f0e1fa2d4ef7d"
     }
   },
-  "lastChecked": "2026-12-28T06:43:37.696Z",
+  "lastChecked": "2026-12-28T06:48:43.044Z",
   "lastSuccessfulCheck": "2026-12-28T06:43:37.696Z",
   "lastSchedulerRun": "2026-12-28T06:28:15.352Z",
   "lastDeepCheck": "2026-12-28T06:03:52.596Z",
-  "failureStreak": 0,
+  "failureStreak": 1,
   "outbox": {},
   "revisionHistory": [],
   "lastBackupClockRun": {
-    "runId": "52241719613",
-    "ticket": "47a01856-6bec-403c-b915-e1c8bf84aa0a",
-    "checkedAt": "2026-12-28T06:43:37.696Z"
+    "runId": "52242406423",
+    "ticket": "dc12ba79-7a98-4257-8452-b7a7d9c46129",
+    "checkedAt": "2026-12-28T06:48:43.044Z"
   },
   "lastSuccessfulBackupClockCheck": "2026-12-28T06:43:37.696Z",
   "lastSuccessfulScheduledCheck": "2026-12-28T00:13:30.512Z",
