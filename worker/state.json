@@ -609,7 +609,7 @@
     },
     "https://www.bot.or.th/content/dam/bot/debt-securities/bond-payment-operation-team/bond-interest-and-principal-payment-schedule/2569-IntandRedeemSchedule_Th.xlsx": {
       "hash": "a97cc42523b45a3cca05d385c7c97000731387efa9d9e14213e3a0ba6e418310",
-      "lastChecked": "2026-12-30T13:09:00.929Z",
+      "lastChecked": "2026-12-30T14:08:45.082Z",
       "lastVerified": null
     },
     "https://www.bot.or.th/content/dam/bot/debt-securities/bond-payment-operation-team/bond-interest-and-principal-payment-schedule/2568-IntandRedeemSchedule_Th.xlsx": {
@@ -619,7 +619,7 @@
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "hash": "5e248b7a00d007a7ad3aeca8f88ffa5f2a6ab699f836252dd0636d395afb6964",
-      "lastChecked": "2026-12-30T13:09:00.929Z",
+      "lastChecked": "2026-12-30T14:08:45.082Z",
       "lastVerified": null
     },
     "https://www.pdmo.go.th/th/press-conference/4048": {
@@ -687,24 +687,24 @@
   },
   "checks": {
     "https://www.pdmo.go.th/th/press-conference": {
-      "status": "ok",
-      "hash": "e4213212fe0febef0ef454ace8233da4735582d307c45379b4825f8994059114",
-      "lastChecked": "2026-12-30T14:03:35.981Z"
+      "status": "unavailable",
+      "lastChecked": "2026-12-30T14:08:43.957Z",
+      "reason": "The operation was aborted due to timeout"
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "status": "ok",
       "hash": "10dd498bd87e0684dd99d2eadc01edc965ddb11751c7c73d99421a7128d98ffb",
-      "lastChecked": "2026-12-30T14:03:32.610Z"
+      "lastChecked": "2026-12-30T14:08:37.640Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/Debt-Securities-Sales-to-Individuals.html": {
       "status": "ok",
-      "hash": "e9e73a6f4d1b5ac761fb842d03c601684ea1a3e58fe4791f980cf2f7b65a25b4",
-      "lastChecked": "2026-12-30T14:03:32.865Z"
+      "hash": "166b51d46b3f28f18c159910877fca1f0e3959e910653dbd60e9813d4fbd4165",
+      "lastChecked": "2026-12-30T14:08:37.962Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html": {
       "status": "ok",
-      "hash": "26262e246d318d9b9dc8f3de3e873f5634af868db529d2b4759cd9cb955acbc4",
-      "lastChecked": "2026-12-30T14:03:33.781Z"
+      "hash": "8ec930cd6eb9125b46cc604b67066e287fd9350689f13f5741e5cbcdfd12d3a0",
+      "lastChecked": "2026-12-30T14:08:37.909Z"
     },
     "https://ibondx.thaibma.or.th/EN/Shared/Term.aspx": {
       "status": "excluded",
@@ -783,7 +783,7 @@
     "https://www.bot.or.th/content/dam/bot/debt-securities/bond-payment-operation-team/bond-interest-and-principal-payment-schedule/2569-IntandRedeemSchedule_Th.xlsx": {
       "status": "ok",
       "hash": "a97cc42523b45a3cca05d385c7c97000731387efa9d9e14213e3a0ba6e418310",
-      "lastChecked": "2026-12-30T13:09:00.796Z"
+      "lastChecked": "2026-12-30T14:08:44.917Z"
     },
     "https://www.bot.or.th/content/dam/bot/debt-securities/bond-payment-operation-team/bond-interest-and-principal-payment-schedule/2568-IntandRedeemSchedule_Th.xlsx": {
       "status": "ok",
@@ -792,7 +792,7 @@
     },
     "https://www.bot.or.th/content/dam/bot/debt-securities/bond-payment-operation-team/bond-interest-and-principal-payment-schedule/2570-IntandRedeemSchedule_Th.xlsx": {
       "status": "unavailable",
-      "lastChecked": "2026-12-30T13:08:59.470Z",
+      "lastChecked": "2026-12-30T14:08:44.291Z",
       "reason": "HTTP 404"
     },
     "https://www.pdmo.go.th/th/press-conference/4048": {
@@ -966,17 +966,17 @@
       "eventKey": "a2059e239b90a749abeee20f"
     }
   },
-  "lastChecked": "2026-12-30T14:03:39.402Z",
+  "lastChecked": "2026-12-30T14:08:45.082Z",
   "lastSuccessfulCheck": "2026-12-30T14:03:39.402Z",
   "lastSchedulerRun": "2026-12-30T09:50:29.275Z",
-  "lastDeepCheck": "2026-12-30T13:09:00.929Z",
-  "failureStreak": 0,
+  "lastDeepCheck": "2026-12-30T14:08:45.082Z",
+  "failureStreak": 1,
   "outbox": {},
   "revisionHistory": [],
   "lastBackupClockRun": {
-    "runId": "52765718065",
-    "ticket": "556ff0e9-164e-47f6-9e58-3e66045920cc",
-    "checkedAt": "2026-12-30T14:03:39.402Z"
+    "runId": "52766567204",
+    "ticket": "041cb88b-d7ea-4b3e-8f13-9c27efd15ade",
+    "checkedAt": "2026-12-30T14:08:45.082Z"
   },
   "lastSuccessfulBackupClockCheck": "2026-12-30T14:03:39.402Z",
   "lastSuccessfulScheduledCheck": "2026-12-30T09:50:29.275Z",
