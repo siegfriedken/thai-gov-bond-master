@@ -235,7 +235,7 @@
     "https://www.pdmo.go.th/th/press-conference/4009": {
       "hash": "1921106b6cb4b35628821962370b6c55467739a36c6d73d2eba60db1fa1bdff0",
       "hashBasis": "notice-content-v2",
-      "lastChecked": "2026-12-31T12:09:00.496Z",
+      "lastChecked": "2026-12-31T12:13:50.111Z",
       "lastVerified": null,
       "evidence": {
         "hash": "1921106b6cb4b35628821962370b6c55467739a36c6d73d2eba60db1fa1bdff0",
@@ -689,22 +689,22 @@
     "https://www.pdmo.go.th/th/press-conference": {
       "status": "ok",
       "hash": "d42b93bb31a7a2685549fee4e7b348fb679c42b6c4696473945d69aec1118a63",
-      "lastChecked": "2026-12-31T12:08:36.742Z"
+      "lastChecked": "2026-12-31T12:13:39.542Z"
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "status": "ok",
       "hash": "10dd498bd87e0684dd99d2eadc01edc965ddb11751c7c73d99421a7128d98ffb",
-      "lastChecked": "2026-12-31T12:08:33.585Z"
+      "lastChecked": "2026-12-31T12:13:35.885Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/Debt-Securities-Sales-to-Individuals.html": {
       "status": "ok",
-      "hash": "fec15c905baf3f9fba1ce0f608f45d42824749fbc3717bd62088017a6035d288",
-      "lastChecked": "2026-12-31T12:08:33.796Z"
+      "hash": "a396e7b9bc8604273359c4ece9552f66c7a2b40ee5a87b990373113fde428eb4",
+      "lastChecked": "2026-12-31T12:13:36.749Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html": {
       "status": "ok",
-      "hash": "723394bb6b010957031812786061136616aa31af6f77e56b4ba0fc211acb8623",
-      "lastChecked": "2026-12-31T12:08:33.845Z"
+      "hash": "92a25baca655425a02570aa44efec2ade39256f57b4c8a5fee6dfc4714b20d75",
+      "lastChecked": "2026-12-31T12:13:36.944Z"
     },
     "https://ibondx.thaibma.or.th/EN/Shared/Term.aspx": {
       "status": "excluded",
@@ -737,8 +737,8 @@
     },
     "https://www.pdmo.go.th/th/press-conference/4009": {
       "status": "ok",
-      "hash": "78c8af88b15f51c85b0a4cbfea80946cbb855ccaab9c44690cddea76aec16fa8",
-      "lastChecked": "2026-12-31T12:08:51.577Z"
+      "hash": "679b37c616e5df9f50137b731a31a9eeb268055954f797896ad691ad783e2276",
+      "lastChecked": "2026-12-31T12:13:50.097Z"
     },
     "https://apiwebcenter.pdmo.go.th/files/documents/2026/Nov/e954483f-5d9a-4189-bd97-d399de571503.pdf": {
       "status": "unavailable",
@@ -796,9 +796,9 @@
       "reason": "HTTP 404"
     },
     "https://www.pdmo.go.th/th/press-conference/4048": {
-      "status": "ok",
-      "hash": "cc9681f61e55d5820d609b118a8852ef784719cb2ed1535ce5c39b21e47d3399",
-      "lastChecked": "2026-12-31T12:08:38.352Z"
+      "status": "unavailable",
+      "lastChecked": "2026-12-31T12:13:46.549Z",
+      "reason": "The operation was aborted due to timeout"
     },
     "https://apiwebcenter.pdmo.go.th/files/documents/2026/Dec/9306a5f7-72e0-4b64-a3f2-763276660a8e.pdf": {
       "status": "unavailable",
@@ -815,7 +815,7 @@
       ],
       "state": "PENDING",
       "firstSeen": "2026-12-15T19:45:56.222Z",
-      "lastChecked": "2026-12-31T12:09:00.496Z",
+      "lastChecked": "2026-12-31T12:13:50.111Z",
       "eventKey": "dc5bb3dc58e103f1e719fca7"
     },
     "announcement:https://www.pdmo.go.th/th/press-conference/3988": {
@@ -966,17 +966,17 @@
       "eventKey": "a2059e239b90a749abeee20f"
     }
   },
-  "lastChecked": "2026-12-31T12:09:00.496Z",
+  "lastChecked": "2026-12-31T12:13:50.111Z",
   "lastSuccessfulCheck": "2026-12-31T12:03:42.359Z",
   "lastSchedulerRun": "2026-12-31T10:39:58.265Z",
   "lastDeepCheck": "2026-12-31T12:09:00.496Z",
-  "failureStreak": 1,
+  "failureStreak": 2,
   "outbox": {},
   "revisionHistory": [],
   "lastBackupClockRun": {
-    "runId": "52961835270",
-    "ticket": "17c90a10-494c-42cf-b5a3-9d1397aa7002",
-    "checkedAt": "2026-12-31T12:09:00.496Z"
+    "runId": "52962531540",
+    "ticket": "9e5a3e44-69f5-4d82-b365-e42c78e5b99d",
+    "checkedAt": "2026-12-31T12:13:50.111Z"
   },
   "lastSuccessfulBackupClockCheck": "2026-12-31T12:03:42.359Z",
   "lastSuccessfulScheduledCheck": "2026-12-31T10:39:58.265Z",
