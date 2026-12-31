@@ -687,24 +687,24 @@
   },
   "checks": {
     "https://www.pdmo.go.th/th/press-conference": {
-      "status": "ok",
-      "hash": "2b124ddb18ec82c8d72f8b4709e8811ce2b357fbdc85a78cd7754bc6d5503f87",
-      "lastChecked": "2026-12-31T13:43:39.966Z"
+      "status": "unavailable",
+      "lastChecked": "2026-12-31T13:48:40.547Z",
+      "reason": "The operation was aborted due to timeout"
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "status": "ok",
       "hash": "10dd498bd87e0684dd99d2eadc01edc965ddb11751c7c73d99421a7128d98ffb",
-      "lastChecked": "2026-12-31T13:43:35.217Z"
+      "lastChecked": "2026-12-31T13:48:34.928Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/Debt-Securities-Sales-to-Individuals.html": {
       "status": "ok",
-      "hash": "fec15c905baf3f9fba1ce0f608f45d42824749fbc3717bd62088017a6035d288",
-      "lastChecked": "2026-12-31T13:43:36.054Z"
+      "hash": "98ddd3be4f480e4947b582061d0cb6631bbae258fda428c9efc1c54cf09fbad9",
+      "lastChecked": "2026-12-31T13:48:35.184Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html": {
       "status": "ok",
-      "hash": "b697f0a7856e3e47b28891e8b94faccef006ba65583daa5607bec6e72b826fed",
-      "lastChecked": "2026-12-31T13:43:35.510Z"
+      "hash": "7510e90faa5774bf635a613842acb1302914328501e692e20e3963f9423fa45e",
+      "lastChecked": "2026-12-31T13:48:35.344Z"
     },
     "https://ibondx.thaibma.or.th/EN/Shared/Term.aspx": {
       "status": "excluded",
@@ -966,17 +966,17 @@
       "eventKey": "a2059e239b90a749abeee20f"
     }
   },
-  "lastChecked": "2026-12-31T13:43:43.620Z",
+  "lastChecked": "2026-12-31T13:48:40.559Z",
   "lastSuccessfulCheck": "2026-12-31T13:43:43.620Z",
   "lastSchedulerRun": "2026-12-31T10:39:58.265Z",
   "lastDeepCheck": "2026-12-31T13:09:00.271Z",
-  "failureStreak": 0,
+  "failureStreak": 1,
   "outbox": {},
   "revisionHistory": [],
   "lastBackupClockRun": {
-    "runId": "52975274782",
-    "ticket": "532f82f8-acb2-419a-bdde-23f1781257e4",
-    "checkedAt": "2026-12-31T13:43:43.620Z"
+    "runId": "52975985216",
+    "ticket": "3638c973-9729-42f4-acd6-52c6b855c9af",
+    "checkedAt": "2026-12-31T13:48:40.559Z"
   },
   "lastSuccessfulBackupClockCheck": "2026-12-31T13:43:43.620Z",
   "lastSuccessfulScheduledCheck": "2026-12-31T10:39:58.265Z",
