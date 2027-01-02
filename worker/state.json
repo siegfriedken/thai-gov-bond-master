@@ -625,7 +625,7 @@
     "https://www.pdmo.go.th/th/press-conference/4048": {
       "hash": "2b2e5c30c1b7fcedf109904417ee1b2b519082fcaf4d4223a2ff5814fa08fc2d",
       "hashBasis": "notice-content-v2",
-      "lastChecked": "2027-01-02T05:13:44.560Z",
+      "lastChecked": "2027-01-02T05:18:45.006Z",
       "lastVerified": null,
       "evidence": {
         "hash": "2b2e5c30c1b7fcedf109904417ee1b2b519082fcaf4d4223a2ff5814fa08fc2d",
@@ -688,23 +688,23 @@
   "checks": {
     "https://www.pdmo.go.th/th/press-conference": {
       "status": "ok",
-      "hash": "5b2f2b54fce652f17d8cc6137e2df048e577dd8b0f7d55776f267f188618940c",
-      "lastChecked": "2027-01-02T05:13:39.945Z"
+      "hash": "885d20e8279f38f479f71ac7572e66f614a301fd49038dff64b2931d7d7a036e",
+      "lastChecked": "2027-01-02T05:18:35.812Z"
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "status": "ok",
       "hash": "a9775c1c685d9ff69c819198dc26a08409ee0d7299f9a8377f16f32c407bb79f",
-      "lastChecked": "2027-01-02T05:13:36.998Z"
+      "lastChecked": "2027-01-02T05:18:32.464Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/Debt-Securities-Sales-to-Individuals.html": {
       "status": "ok",
-      "hash": "5660a2847b3e80c46513f2d7b95e9e502ccc9957057142751567eb1fbc7b0abf",
-      "lastChecked": "2027-01-02T05:13:37.266Z"
+      "hash": "0a91d1602f9eeaa7aab7036027318acda39eab4471724c8de7ff838e1856bed2",
+      "lastChecked": "2027-01-02T05:18:32.663Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html": {
       "status": "ok",
-      "hash": "4bd4dcc9acd6c5b8a5eb8f29e58a6d1d0d44a3fec94c2aba2858a88385c86741",
-      "lastChecked": "2027-01-02T05:13:37.283Z"
+      "hash": "47d7e2aef362b64b7a659cc9dbd76e97880fd3d774cd486830939315bfeadc3f",
+      "lastChecked": "2027-01-02T05:18:32.745Z"
     },
     "https://ibondx.thaibma.or.th/EN/Shared/Term.aspx": {
       "status": "excluded",
@@ -736,9 +736,9 @@
       "reason": "The source redirects robots.txt to sign-in"
     },
     "https://www.pdmo.go.th/th/press-conference/4009": {
-      "status": "ok",
-      "hash": "e5e8bd6aa0dbf0c5a184de923c2f88dda5ad80d99dd4af2ea21f967f7bcec834",
-      "lastChecked": "2027-01-02T05:13:44.552Z"
+      "status": "unavailable",
+      "lastChecked": "2027-01-02T05:18:44.996Z",
+      "reason": "The operation was aborted due to timeout"
     },
     "https://apiwebcenter.pdmo.go.th/files/documents/2026/Nov/e954483f-5d9a-4189-bd97-d399de571503.pdf": {
       "status": "unavailable",
@@ -797,8 +797,8 @@
     },
     "https://www.pdmo.go.th/th/press-conference/4048": {
       "status": "ok",
-      "hash": "de170ea539136564b9f86bdcf11e93f55bd6f7e1354c0caf88695b7b58f62a38",
-      "lastChecked": "2027-01-02T05:13:42.112Z"
+      "hash": "c6d1e2c5549874d4ac91451cb5d79cfc08a2627887f3712cb98fd258dead3946",
+      "lastChecked": "2027-01-02T05:18:37.991Z"
     },
     "https://apiwebcenter.pdmo.go.th/files/documents/2026/Dec/9306a5f7-72e0-4b64-a3f2-763276660a8e.pdf": {
       "status": "unavailable",
@@ -940,7 +940,7 @@
       ],
       "state": "PENDING",
       "firstSeen": "2026-12-25T10:58:42.863Z",
-      "lastChecked": "2027-01-02T05:13:44.560Z",
+      "lastChecked": "2027-01-02T05:18:45.006Z",
       "eventKey": "f383213c15f6c200d014f8a7"
     },
     "source:https://www.pdmo.go.th/th/press-conference/4048": {
@@ -966,17 +966,17 @@
       "eventKey": "d6b5db4f0b076f20bafdb949"
     }
   },
-  "lastChecked": "2027-01-02T05:13:44.560Z",
+  "lastChecked": "2027-01-02T05:18:45.006Z",
   "lastSuccessfulCheck": "2027-01-02T05:13:44.560Z",
   "lastSchedulerRun": "2027-01-02T00:53:03.056Z",
   "lastDeepCheck": "2027-01-02T05:09:01.005Z",
-  "failureStreak": 0,
+  "failureStreak": 1,
   "outbox": {},
   "revisionHistory": [],
   "lastBackupClockRun": {
-    "runId": "53252723625",
-    "ticket": "39a3eeff-7ddb-4086-a4e0-b7cc827f7c2d",
-    "checkedAt": "2027-01-02T05:13:44.560Z"
+    "runId": "53253230528",
+    "ticket": "979779da-7b0c-42e4-a5ea-ffae578de74a",
+    "checkedAt": "2027-01-02T05:18:45.006Z"
   },
   "lastSuccessfulBackupClockCheck": "2027-01-02T05:13:44.560Z",
   "lastSuccessfulScheduledCheck": "2027-01-02T00:53:03.056Z",
