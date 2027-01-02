@@ -687,24 +687,24 @@
   },
   "checks": {
     "https://www.pdmo.go.th/th/press-conference": {
-      "status": "ok",
-      "hash": "c813848ec72b9d73fdfe34a7d4ae46eaf22598ac9794ba8cb2ba45127898908b",
-      "lastChecked": "2027-01-02T05:33:38.773Z"
+      "status": "unavailable",
+      "lastChecked": "2027-01-02T05:38:42.564Z",
+      "reason": "The operation was aborted due to timeout"
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "status": "ok",
       "hash": "a9775c1c685d9ff69c819198dc26a08409ee0d7299f9a8377f16f32c407bb79f",
-      "lastChecked": "2027-01-02T05:33:35.746Z"
+      "lastChecked": "2027-01-02T05:38:32.457Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/Debt-Securities-Sales-to-Individuals.html": {
       "status": "ok",
-      "hash": "e0883095f5452d7ef548ef5904f3b425ff39cdd7e84e4af8b2bf667924367ec3",
-      "lastChecked": "2027-01-02T05:33:36.039Z"
+      "hash": "5660a2847b3e80c46513f2d7b95e9e502ccc9957057142751567eb1fbc7b0abf",
+      "lastChecked": "2027-01-02T05:38:33.661Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html": {
       "status": "ok",
       "hash": "e6008b0c089075e6fd7356b2d29862f6b23dce19f90f66cecb88ff6580761ebd",
-      "lastChecked": "2027-01-02T05:33:36.046Z"
+      "lastChecked": "2027-01-02T05:38:32.678Z"
     },
     "https://ibondx.thaibma.or.th/EN/Shared/Term.aspx": {
       "status": "excluded",
@@ -966,17 +966,17 @@
       "eventKey": "d6b5db4f0b076f20bafdb949"
     }
   },
-  "lastChecked": "2027-01-02T05:33:43.328Z",
+  "lastChecked": "2027-01-02T05:38:42.578Z",
   "lastSuccessfulCheck": "2027-01-02T05:33:43.328Z",
   "lastSchedulerRun": "2027-01-02T00:53:03.056Z",
   "lastDeepCheck": "2027-01-02T05:09:01.005Z",
-  "failureStreak": 0,
+  "failureStreak": 1,
   "outbox": {},
   "revisionHistory": [],
   "lastBackupClockRun": {
-    "runId": "53254732337",
-    "ticket": "20290579-9bef-4433-9c28-20f8b2098f73",
-    "checkedAt": "2027-01-02T05:33:43.328Z"
+    "runId": "53255224052",
+    "ticket": "3d843944-39dc-402f-ac0a-7a3efd5ed9e0",
+    "checkedAt": "2027-01-02T05:38:42.578Z"
   },
   "lastSuccessfulBackupClockCheck": "2027-01-02T05:33:43.328Z",
   "lastSuccessfulScheduledCheck": "2027-01-02T00:53:03.056Z",
