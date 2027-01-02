@@ -2,8 +2,8 @@
   "schema": 1,
   "intervalMinutes": 5,
   "scheduled": true,
-  "lastSchedulerRun": "2027-01-02T07:16:26.518Z",
-  "lastChecked": "2027-01-02T14:33:46.226Z",
+  "lastSchedulerRun": "2027-01-02T14:34:22.165Z",
+  "lastChecked": "2027-01-02T14:34:22.165Z",
   "lastSuccessfulCheck": "2027-01-02T14:33:46.226Z",
   "lastSuccessfulScheduledCheck": "2027-01-02T07:16:26.518Z",
   "lastBackupClockRun": {
@@ -13,30 +13,30 @@
   },
   "lastSuccessfulBackupClockCheck": "2027-01-02T14:33:46.226Z",
   "publishedRevision": 2,
-  "sourceStatus": "complete",
+  "sourceStatus": "partial",
   "productionOK": true,
   "pending": 9,
-  "failures": 0,
+  "failures": 1,
   "sources": {
     "https://www.pdmo.go.th/th/press-conference": {
-      "status": "ok",
-      "hash": "dcf89b28dc3071efe797e91d73e94c9cfc4634efa42e2280a7cd89b5e05f500b",
-      "lastChecked": "2027-01-02T14:33:41.387Z"
+      "status": "unavailable",
+      "lastChecked": "2027-01-02T14:34:22.153Z",
+      "reason": "The operation was aborted due to timeout"
     },
     "https://www.bot.or.th/th/financial-institutions-holiday.html": {
       "status": "ok",
       "hash": "a9775c1c685d9ff69c819198dc26a08409ee0d7299f9a8377f16f32c407bb79f",
-      "lastChecked": "2027-01-02T14:33:37.907Z"
+      "lastChecked": "2027-01-02T14:34:15.860Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/Debt-Securities-Sales-to-Individuals.html": {
       "status": "ok",
-      "hash": "4a38561b9b2e901da17244d798ee8716f960594061d65b18966fe65d8b0edd80",
-      "lastChecked": "2027-01-02T14:33:38.203Z"
+      "hash": "ea18bd1f885842e494d8e005ab440a336d98f878c46ca728ca642342428a5db1",
+      "lastChecked": "2027-01-02T14:34:16.119Z"
     },
     "https://www.bot.or.th/th/our-services/bond-and-debt-securities-services/bond-interest-and-principal-payment-services.html": {
       "status": "ok",
       "hash": "e6008b0c089075e6fd7356b2d29862f6b23dce19f90f66cecb88ff6580761ebd",
-      "lastChecked": "2027-01-02T14:33:38.124Z"
+      "lastChecked": "2027-01-02T14:34:16.110Z"
     },
     "https://ibondx.thaibma.or.th/EN/Shared/Term.aspx": {
       "status": "excluded",
@@ -151,8 +151,8 @@
   },
   "publicationHeld": true,
   "sourceCoverage": {
-    "requiredStatus": "complete",
-    "errors": 0,
+    "requiredStatus": "partial",
+    "errors": 1,
     "restricted": 9
   }
 }
